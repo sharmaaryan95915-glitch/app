@@ -25,6 +25,7 @@ async def test_rules_engine_english_with_taps(client):
     assert {"field": "loan_purpose", "value": "education"} in r["reply"]["quick_replies"]
     r = await turn(client, h, conversation_id=conv, selected={"field": "loan_purpose", "value": "education"}, input_mode="text")
     assert r["application"]["data"]["loan_purpose"] == "education" and r["reply"]["ask_field"] == "loan_amount"
+    assert {"field": "loan_amount", "value": 200000} in r["reply"]["quick_replies"]
     r = await turn(client, h, conversation_id=conv, text="I need one lakh fifty thousand", input_mode="text")
     assert r["application"]["data"]["loan_amount"] == 150000
     r = await turn(client, h, conversation_id=conv, text="what is my otp", input_mode="text")
@@ -130,3 +131,16 @@ def test_tool_schemas_are_strict_compatible(tool):
         for banned in ("minimum", "maximum", "minLength", "maxLength"):
             assert banned not in schema
     walk(tool["input_schema"])
+
+
+async def test_tapped_amount_and_yes_no_chips(client):
+    agent.set_claude_client(None)
+    h = await guest(client, device="device-agent-chips", lang="en")
+    r = await turn(client, h, event="start", channel="voice", language="en")
+    conv = r["conversation"]["id"]
+    r = await turn(client, h, conversation_id=conv, selected={"field": "loan_purpose", "value": "business"}, input_mode="text")
+    r = await turn(client, h, conversation_id=conv, selected={"field": "loan_amount", "value": 100000}, input_mode="text")
+    assert r["application"]["data"]["loan_amount"] == 100000 and r["reply"]["ask_field"] == "full_name"
+    assert r["reply"]["quick_replies"] == []
+    assert agent._enum_replies("has_defaults") == [
+        {"field": "has_defaults", "value": True}, {"field": "has_defaults", "value": False}]

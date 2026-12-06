@@ -576,10 +576,24 @@ async def claude_turn(ctx: TurnContext, client: Any, text: str | None, event: st
 CONSENT_REPLIES = [{"action": "consent", "value": "yes"}, {"action": "consent", "value": "no"}]
 
 
+# Common answers offered as chips, so nobody has to type a number.
+PRESET_REPLIES: dict[str, list[int]] = {
+    "loan_amount": [25_000, 50_000, 100_000, 200_000, 500_000],
+    "tenure_months": [6, 12, 24, 36],
+    "existing_emi": [0, 2_000, 5_000, 10_000],
+}
+
+
 def _enum_replies(key: str | None) -> list[dict[str, Any]]:
-    if not key or FIELDS[key].kind != "enum":
+    """Tap-to-answer chips: every option of a choice question, yes/no, and common amounts."""
+    if not key or key not in FIELDS:
         return []
-    return [{"field": key, "value": v} for v in FIELDS[key].options]
+    fd = FIELDS[key]
+    if fd.kind == "enum":
+        return [{"field": key, "value": v} for v in fd.options]
+    if fd.kind == "bool":
+        return [{"field": key, "value": True}, {"field": key, "value": False}]
+    return [{"field": key, "value": v} for v in PRESET_REPLIES.get(key, [])]
 
 
 def _ui_hints(ctx: TurnContext, last_result: dict[str, Any] | None = None) -> dict[str, Any]:

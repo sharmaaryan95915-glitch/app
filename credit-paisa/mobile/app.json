@@ -1,0 +1,79 @@
+{
+  "expo": {
+    "name": "Credit Paisa",
+    "slug": "credit-paisa",
+    "scheme": "creditpaisa",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FFF8F0",
+    "primaryColor": "#FF7A1A",
+    "description": "Voice-first loan marketplace for Bharat. Speak in your language, compare offers from RBI-regulated lenders, apply in minutes.",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "in.creditpaisa.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "in.creditpaisa.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B2A6F",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro",
+      "name": "Credit Paisa",
+      "themeColor": "#0B2A6F",
+      "backgroundColor": "#FFF8F0"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#0B2A6F"
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Credit Paisa uses the microphone so you can apply for a loan by speaking in your language.",
+          "speechRecognitionPermission": "Credit Paisa turns your voice into text to fill your loan application.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.as",
+            "com.google.android.tts"
+          ]
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Credit Paisa uses the microphone so you can apply for a loan by speaking in your language."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#FF7A1A"
+        }
+      ],
+      "expo-secure-store",
+      "expo-font",
+      "expo-web-browser",
+      "expo-localization"
+    ]
+  }
+}
