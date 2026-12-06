@@ -1,0 +1,166 @@
+from datetime import datetime, timezone
+
+from sqlalchemy import select
+
+from app.db import SessionLocal
+from app.models import Application, Customer, Notification
+from app.services import nudges
+
+from .conftest import FULL_PROFILE, guest, staff
+
+
+async def test_config_and_lenders(client):
+    cfg = (await client.get("/api/v1/config")).json()
+    assert len(cfg["languages"]) == 11 and cfg["ai"]["engine"] == "rules" and cfg["partner_lenders"] >= 10
+    lenders = (await client.get("/api/v1/lenders")).json()["lenders"]
+    assert all("(Demo)" in x["name"] for x in lenders)
+
+
+async def test_phone_otp_login_merges_guest(client):
+    h = await guest(client, device="device-merge-01")
+    app = (await client.post("/api/v1/applications", headers=h, json={"channel": "form"})).json()["application"]
+    r = await client.post("/api/v1/auth/otp/request", json={"phone": "+91 98765 00001"})
+    assert r.status_code == 200 and r.json()["dev_code"] == "123456" and r.json()["destination_masked"].startswith("98")
+    again = await client.post("/api/v1/auth/otp/request", json={"phone": "9876500001"})
+    assert again.status_code == 429  # resend cooldown
+    bad = await client.post("/api/v1/auth/otp/verify", json={"phone": "9876500001", "code": "000000"})
+    assert bad.status_code == 400 and bad.json()["code"] == "otp_invalid"
+    ok = await client.post("/api/v1/auth/otp/verify", headers=h,
+                           json={"phone": "9876500001", "code": "123456", "device_id": "device-merge-01"})
+    assert ok.status_code == 200
+    me = ok.json()["customer"]
+    assert me["phone"] == "9876500001" and not me["is_guest"]
+    h2 = {"Authorization": f"Bearer {ok.json()['token']}"}
+    apps = (await client.get("/api/v1/applications", headers=h2)).json()["applications"]
+    assert app["id"] in [a["id"] for a in apps]
+    # OTP is never stored in clear text in the outbox
+    async with SessionLocal() as db:
+        notes = (await db.execute(select(Notification).where(Notification.template == "otp"))).scalars().all()
+        assert notes and all("123456" not in n.body for n in notes)
+
+
+async def test_form_journey_to_offers_and_lender(client):
+    h = await guest(client, device="device-form-01")
+    app = (await client.post("/api/v1/applications", headers=h, json={"channel": "form", "force_new": True})).json()["application"]
+    r = await client.patch(f"/api/v1/applications/{app['id']}", headers=h, json={"data": {"age": 12, "loan_amount": 1000}})
+    assert set(r.json()["errors"]) == {"age", "loan_amount"}
+    r = await client.post(f"/api/v1/applications/{app['id']}/submit", headers=h)
+    assert r.status_code == 409  # incomplete
+    r = await client.patch(f"/api/v1/applications/{app['id']}", headers=h, json={"data": FULL_PROFILE, "channel": "form"})
+    body = r.json()["application"]
+    assert body["is_complete"] and body["progress_pct"] == 90 and body["current_step"] == "review"
+    assert (await client.post(f"/api/v1/applications/{app['id']}/submit", headers=h)).status_code == 409  # no consent
+    r = await client.post(f"/api/v1/applications/{app['id']}/consent", headers=h, json={"share_with_lenders": True})
+    assert r.json()["application"]["consent_given"]
+    offers = (await client.post(f"/api/v1/applications/{app['id']}/submit", headers=h)).json()
+    assert offers["offers"], offers["not_eligible"]
+    aprs = [o["apr"] for o in offers["offers"]]
+    assert aprs == sorted(aprs)
+    names = [o["lender"]["name"] for o in offers["offers"]]
+    assert "Nari Shakti Credit (Demo)" in names  # women-only programme matches this applicant
+    by_emi = (await client.get(f"/api/v1/applications/{app['id']}/offers?sort=emi", headers=h)).json()["offers"]
+    assert [o["emi"] for o in by_emi] == sorted(o["emi"] for o in by_emi)
+    go = (await client.post(f"/api/v1/offers/{offers['offers'][0]['id']}/apply", headers=h)).json()
+    assert go["click_id"] in go["redirect_url"] and "utm_source=creditpaisa" in go["redirect_url"]
+    assert "Sunita" not in go["redirect_url"]  # no personal data in lender URLs
+    slug = offers["offers"][0]["lender"]["slug"]
+    bad = await client.get(f"/api/v1/postback/{slug}", params={"secret": "nope", "click_id": go["click_id"], "status": "applied"})
+    assert bad.status_code == 403
+    ok = await client.post(f"/api/v1/postback/{slug}?secret=dev-postback-secret",
+                           json={"click_id": go["click_id"], "status": "disbursed", "amount": 150000})
+    assert ok.status_code == 200
+    detail = (await client.get(f"/api/v1/applications/{app['id']}", headers=h)).json()["application"]
+    assert detail["status"] == "disbursed" and detail["lender_redirects"][0]["disbursed_amount"] == 150000
+
+
+async def test_resume_link_requires_otp_on_new_device(client, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "otp_resend_seconds", 0)  # second OTP to the same phone within the test
+    h = await guest(client, device="device-resume-1")
+    app = (await client.post("/api/v1/applications", headers=h, json={"channel": "voice", "force_new": True})).json()["application"]
+    await client.patch(f"/api/v1/applications/{app['id']}", headers=h, json={"data": {"loan_purpose": "medical"}})
+    await client.post("/api/v1/auth/otp/request", json={"phone": "9876500002"})
+    login = (await client.post("/api/v1/auth/otp/verify", headers=h,
+                               json={"phone": "9876500002", "code": "123456", "device_id": "device-resume-1"})).json()
+    token = app["resume_token"]
+    same = (await client.post(f"/api/v1/resume/{token}", json={"device_id": "device-resume-1"})).json()
+    assert same["otp_required"] is False and same["application"]["id"] == app["id"]
+    other = (await client.post(f"/api/v1/resume/{token}", json={"device_id": "someone-elses-phone"})).json()
+    assert other["otp_required"] is True and "9876500002" not in other["destination_masked"]
+    r = await client.post("/api/v1/auth/otp/request", json={"purpose": "resume", "resume_token": token})
+    assert r.status_code == 200
+    v = await client.post("/api/v1/auth/otp/verify", json={"purpose": "resume", "resume_token": token, "code": "123456"})
+    assert v.status_code == 200 and v.json()["customer"]["id"] == login["customer"]["id"]
+    page = await client.get(f"/r/{token}")
+    assert page.status_code == 200 and "creditpaisa://resume/" in page.text and "Continue" in page.text
+
+
+async def test_reminders_respect_quiet_hours_and_schedule(client):
+    h = await guest(client, device="device-nudge-1")
+    app_id = (await client.post("/api/v1/applications", headers=h, json={"channel": "form", "force_new": True})).json()["application"]["id"]
+    await client.patch(f"/api/v1/applications/{app_id}", headers=h, json={"data": {"loan_purpose": "education"}})
+    await client.post("/api/v1/auth/otp/request", json={"phone": "9876500003"})
+    await client.post("/api/v1/auth/otp/verify", headers=h, json={"phone": "9876500003", "code": "123456"})
+    async with SessionLocal() as db:
+        app = await db.get(Application, app_id)
+        app.last_activity_at = datetime(2026, 12, 1, 6, 0, tzinfo=timezone.utc)  # 11:30 IST
+        await db.commit()
+        night = datetime(2026, 12, 1, 17, 0, tzinfo=timezone.utc)  # 22:30 IST
+        assert (await nudges.run_due_nudges(db, now=night))["quiet_hours"] is True
+        day = datetime(2026, 12, 2, 6, 0, tzinfo=timezone.utc)  # next day 11:30 IST, 24h idle
+        result = await nudges.run_due_nudges(db, now=day)
+        await db.commit()
+        app = await db.get(Application, app_id)
+        assert result["sent"] >= 1 and app.nudge_count == 1
+        notes = (await db.execute(select(Notification).where(Notification.application_id == app_id))).scalars().all()
+        assert any(n.channel == "sms" and f"/r/{app.resume_token}?n={n.id}" in n.body for n in notes)
+        # opting out pauses reminders
+        cust = await db.get(Customer, app.customer_id)
+        cust.consents = {**cust.consents, "reminders": {"granted": False}}
+        await db.commit()
+        try:
+            await nudges.send_resume_nudge(db, app, now=day)
+            raise AssertionError("should not send")
+        except nudges.NudgeError as e:
+            assert e.code == "opted_out"
+
+
+async def test_admin_rbac_masking_and_imports(client):
+    admin = await staff(client)
+    analyst = await staff(client, "analyst@creditpaisa.example")
+    support = await staff(client, "support@creditpaisa.example")
+    assert (await client.get("/api/admin/lenders", headers=support)).status_code == 403
+    assert (await client.get("/api/admin/staff", headers=analyst)).status_code == 403
+    apps = (await client.get("/api/admin/applications?page_size=50", headers=analyst)).json()["items"]
+    phones = [a["customer"]["phone"] for a in apps if a["customer"]["phone"]]
+    assert phones and all("X" in p for p in phones)  # analyst has no PII permission
+    csv_text = ("name,utm_url,products,min_amount,max_amount,interest_min,interest_max,employment_types,city_tiers\n"
+                "Real Partner Bank,https://partner.example/apply?src=cp&sub={click_id},business|personal,20000,300000,"
+                "12,20,business_owner|salaried,2|3\n"
+                "Broken Row,ftp://nope,business,1,2,3,4,,\n")
+    dry = (await client.post("/api/admin/lenders/import", headers=admin, json={"csv": csv_text, "dry_run": True})).json()
+    assert dry["summary"] == {"created": 1, "error": 1}
+    real = (await client.post("/api/admin/lenders/import", headers=admin, json={"csv": csv_text})).json()
+    assert real["summary"]["created"] == 1
+    lenders = (await client.get("/api/admin/lenders", headers=admin)).json()["lenders"]
+    imported = next(x for x in lenders if x["slug"] == "real-partner-bank")
+    assert imported["criteria"] == {"employment_types": ["business_owner", "salaried"], "city_tiers": [2, 3]}
+    again = (await client.post("/api/admin/lenders/import", headers=admin, json={"csv": csv_text})).json()
+    assert again["summary"]["updated"] == 1  # re-upload updates by slug
+    audit = (await client.get("/api/admin/audit?action=lenders_imported", headers=admin)).json()
+    assert audit["total"] >= 2
+
+
+async def test_ticket_flow(client):
+    h = await guest(client, device="device-ticket-1")
+    t = (await client.post("/api/v1/tickets", headers=h, json={"category": "complaint", "subject": "Agent asked fee",
+                                                               "description": "Someone asked for Rs 1000"})).json()["ticket"]
+    assert t["priority"] == "high" and t["ref_no"].startswith("TKT")
+    admin = await staff(client, "support@creditpaisa.example")
+    await client.post(f"/api/admin/tickets/{t['id']}/messages", headers=admin, json={"body": "Internal: check caller", "internal": True})
+    await client.post(f"/api/admin/tickets/{t['id']}/messages", headers=admin, json={"body": "Please never pay any fee."})
+    mine = (await client.get(f"/api/v1/tickets/{t['id']}", headers=h)).json()
+    bodies = [m["body"] for m in mine["messages"]]
+    assert "Please never pay any fee." in bodies and not any("Internal" in b for b in bodies)
+    assert mine["ticket"]["status"] == "in_progress"

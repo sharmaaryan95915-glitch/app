@@ -1,0 +1,287 @@
+"""Request bodies. Responses are plain dicts built in app/serializers.py."""
+
+from __future__ import annotations
+
+import re
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field, field_validator
+
+from .i18n import LANGUAGES
+
+PHONE_RE = re.compile(r"^[6-9]\d{9}$")
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
+
+
+def normalize_phone(value: str | None) -> str | None:
+    if value is None or value == "":
+        return None
+    digits = re.sub(r"\D", "", value)
+    if len(digits) == 12 and digits.startswith("91"):
+        digits = digits[2:]
+    elif len(digits) == 11 and digits.startswith("0"):
+        digits = digits[1:]
+    if not PHONE_RE.match(digits):
+        raise ValueError("Enter a valid 10-digit Indian mobile number")
+    return digits
+
+
+def normalize_email(value: str | None) -> str | None:
+    if value is None or value == "":
+        return None
+    v = value.strip().lower()
+    if not EMAIL_RE.match(v) or len(v) > 254:
+        raise ValueError("Enter a valid email address")
+    return v
+
+
+Lang = str
+
+
+def _lang(v: str | None) -> str | None:
+    if v is None:
+        return None
+    if v not in LANGUAGES:
+        raise ValueError(f"Unsupported language '{v}'")
+    return v
+
+
+# ---------------------------------------------------------------- auth / profile
+class GuestIn(BaseModel):
+    device_id: str = Field(min_length=6, max_length=64)
+    language: Lang = "hi"
+    _v = field_validator("language")(_lang)
+
+
+class OtpRequestIn(BaseModel):
+    channel: Literal["sms", "whatsapp", "email"] = "sms"
+    phone: str | None = None
+    email: str | None = None
+    resume_token: str | None = Field(default=None, max_length=64)
+    purpose: Literal["login", "link", "resume"] = "login"
+    language: Lang = "hi"
+
+    _p = field_validator("phone")(normalize_phone)
+    _e = field_validator("email")(normalize_email)
+    _l = field_validator("language")(_lang)
+
+
+class OtpVerifyIn(BaseModel):
+    code: str = Field(min_length=4, max_length=8)
+    phone: str | None = None
+    email: str | None = None
+    resume_token: str | None = Field(default=None, max_length=64)
+    purpose: Literal["login", "link", "resume"] = "login"
+    device_id: str | None = Field(default=None, max_length=64)
+    language: Lang | None = None
+    whatsapp_opt_in: bool = False
+
+    _p = field_validator("phone")(normalize_phone)
+    _e = field_validator("email")(normalize_email)
+    _l = field_validator("language")(_lang)
+
+
+class ProfileUpdate(BaseModel):
+    name: str | None = Field(default=None, max_length=120)
+    language: Lang | None = None
+    push_token: str | None = Field(default=None, max_length=255)
+    consents: dict[Literal["marketing", "whatsapp", "reminders"], bool] | None = None
+    _l = field_validator("language")(_lang)
+
+
+class InstallIn(BaseModel):
+    device_id: str = Field(min_length=6, max_length=64)
+    platform: Literal["android", "ios", "web"] = "android"
+    app_version: str | None = Field(default=None, max_length=20)
+    os_version: str | None = Field(default=None, max_length=40)
+    device_model: str | None = Field(default=None, max_length=80)
+    language: str | None = Field(default=None, max_length=8)
+    utm_source: str | None = Field(default=None, max_length=80)
+    utm_medium: str | None = Field(default=None, max_length=80)
+    utm_campaign: str | None = Field(default=None, max_length=120)
+
+
+class EventIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    props: dict[str, Any] = Field(default_factory=dict)
+
+
+class EventsIn(BaseModel):
+    device_id: str | None = Field(default=None, max_length=64)
+    events: list[EventIn] = Field(max_length=100)
+
+
+# ---------------------------------------------------------------- applications
+class ApplicationCreate(BaseModel):
+    channel: Literal["voice", "form", "chat"] = "voice"
+    language: Lang | None = None
+    data: dict[str, Any] = Field(default_factory=dict)
+    force_new: bool = False
+    _l = field_validator("language")(_lang)
+
+
+class ApplicationPatch(BaseModel):
+    data: dict[str, Any] = Field(default_factory=dict)
+    channel: Literal["voice", "form", "chat"] | None = None
+    step: str | None = Field(default=None, max_length=20)  # the screen the customer is on (analytics)
+
+
+class ConsentIn(BaseModel):
+    share_with_lenders: bool
+    bureau_check: bool = False
+    method: Literal["tap", "voice"] = "tap"
+    words: str | None = Field(default=None, max_length=500)
+
+
+class ClickStatusIn(BaseModel):
+    status: Literal["applied", "approved", "disbursed", "rejected", "not_applied"]
+    amount: int | None = Field(default=None, ge=0, le=100_000_000)
+
+
+class ResumeIn(BaseModel):
+    device_id: str | None = Field(default=None, max_length=64)
+
+
+# ---------------------------------------------------------------- agent / voice
+class AgentTurnIn(BaseModel):
+    conversation_id: str | None = None
+    application_id: str | None = None
+    channel: Literal["voice", "chat"] = "voice"
+    text: str | None = Field(default=None, max_length=2000)
+    event: Literal["start", "resume", "consent_recorded"] | None = None
+    selected: dict[str, Any] | None = None
+    input_mode: Literal["voice", "text"] = "voice"
+    language: Lang | None = None
+    _l = field_validator("language")(_lang)
+
+
+class ParseIn(BaseModel):
+    field: str = Field(max_length=40)
+    text: str = Field(max_length=500)
+    language: Lang | None = None
+
+
+class TtsIn(BaseModel):
+    text: str = Field(min_length=1, max_length=1500)
+    language: Lang = "hi"
+
+
+# ---------------------------------------------------------------- support
+TicketCategory = Literal["query", "complaint", "grievance", "lender_issue", "technical", "data_privacy"]
+
+
+class TicketCreate(BaseModel):
+    category: TicketCategory = "query"
+    subject: str = Field(min_length=3, max_length=200)
+    description: str = Field(default="", max_length=4000)
+    application_id: str | None = None
+    channel: Literal["app", "chat", "voice"] = "app"
+
+
+class TicketReplyIn(BaseModel):
+    body: str = Field(min_length=1, max_length=4000)
+
+
+class CsatIn(BaseModel):
+    score: int = Field(ge=1, le=5)
+
+
+# ---------------------------------------------------------------- admin
+class StaffLoginIn(BaseModel):
+    email: str = Field(max_length=255)
+    password: str = Field(max_length=200)
+
+
+class LenderIn(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    slug: str | None = Field(default=None, max_length=80)
+    lender_type: Literal["Bank", "NBFC", "SFB", "MFI", "Fintech NBFC", "Cooperative"] = "NBFC"
+    rbi_reg_no: str | None = Field(default=None, max_length=60)
+    logo_url: str | None = Field(default=None, max_length=500)
+    brand_color: str = Field(default="#1A3A85", pattern=r"^#[0-9A-Fa-f]{6}$")
+    products: list[str] = Field(default_factory=list)
+    min_amount: int = Field(default=10_000, ge=1000)
+    max_amount: int = Field(default=500_000, ge=1000)
+    min_tenure_months: int = Field(default=3, ge=1, le=360)
+    max_tenure_months: int = Field(default=36, ge=1, le=360)
+    interest_min: float = Field(default=12.0, ge=0, le=60)
+    interest_max: float = Field(default=24.0, ge=0, le=60)
+    processing_fee_pct: float = Field(default=2.0, ge=0, le=10)
+    processing_fee_min: int = Field(default=0, ge=0)
+    penal_charges: str | None = Field(default=None, max_length=255)
+    disbursal_time: str = Field(default="24-48 hours", max_length=60)
+    utm_url: str = Field(min_length=8, max_length=1000)
+    kfs_url: str | None = Field(default=None, max_length=1000)
+    grievance_name: str | None = Field(default=None, max_length=120)
+    grievance_email: str | None = Field(default=None, max_length=255)
+    grievance_phone: str | None = Field(default=None, max_length=30)
+    documents: list[str] = Field(default_factory=list)
+    criteria: dict[str, Any] = Field(default_factory=dict)
+    is_active: bool = True
+    daily_lead_cap: int | None = Field(default=None, ge=0)
+    payout_per_lead: float = Field(default=0, ge=0)
+    notes: str | None = Field(default=None, max_length=4000)
+
+    @field_validator("utm_url", "kfs_url", "logo_url")
+    @classmethod
+    def _https(cls, v: str | None) -> str | None:
+        if v and not v.startswith(("https://", "http://")):
+            raise ValueError("Link must start with https://")
+        return v
+
+
+class LenderImportIn(BaseModel):
+    csv: str = Field(min_length=10, max_length=2_000_000)
+    dry_run: bool = False
+
+
+class MatchTestIn(BaseModel):
+    data: dict[str, Any]
+
+
+class AppAdminPatch(BaseModel):
+    staff_notes: str | None = Field(default=None, max_length=4000)
+    nudges_paused: bool | None = None
+
+
+class NudgeIn(BaseModel):
+    channels: list[Literal["push", "whatsapp", "sms", "email"]] | None = None
+
+
+class CustomerAdminPatch(BaseModel):
+    status: Literal["active", "blocked"] | None = None
+
+
+class TicketAdminPatch(BaseModel):
+    status: Literal["open", "in_progress", "waiting_customer", "resolved", "closed"] | None = None
+    priority: Literal["low", "medium", "high", "urgent"] | None = None
+    assigned_staff_id: str | None = None
+    category: TicketCategory | None = None
+
+
+class StaffReplyIn(BaseModel):
+    body: str = Field(min_length=1, max_length=4000)
+    internal: bool = False
+
+
+class ConversationMessageIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class StaffCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    email: str = Field(max_length=255)
+    password: str = Field(min_length=8, max_length=200)
+    role: Literal["super_admin", "admin", "ops_manager", "lender_manager", "support_agent", "analyst"]
+    _e = field_validator("email")(normalize_email)
+
+
+class StaffPatch(BaseModel):
+    name: str | None = Field(default=None, max_length=120)
+    role: Literal["super_admin", "admin", "ops_manager", "lender_manager", "support_agent", "analyst"] | None = None
+    is_active: bool | None = None
+    password: str | None = Field(default=None, min_length=8, max_length=200)
+
+
+class SettingIn(BaseModel):
+    value: Any
