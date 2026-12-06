@@ -56,6 +56,12 @@ def reminders_allowed(customer: Customer) -> bool:
     return not (isinstance(pref, dict) and pref.get("granted") is False)
 
 
+def hour_label(hour: int) -> str:
+    """21 -> "9 PM", 0 -> "12 AM"."""
+    h = int(hour) % 24
+    return f"{h % 12 or 12} {'AM' if h < 12 else 'PM'}"
+
+
 async def send_resume_nudge(
     db: AsyncSession,
     app: Application,
@@ -68,7 +74,8 @@ async def send_resume_nudge(
     now = now or utcnow()
     cfg = await get_setting(db, "nudges")
     if is_quiet_hours(now, cfg["quiet_start_hour"], cfg["quiet_end_hour"]):
-        raise NudgeError("quiet_hours", "Quiet hours (9 PM - 9 AM IST): reminders are not sent now.")
+        raise NudgeError("quiet_hours", f"Quiet hours ({hour_label(cfg['quiet_start_hour'])} to "
+                         f"{hour_label(cfg['quiet_end_hour'])} IST): reminders are not sent now.")
     customer = await db.get(Customer, app.customer_id)
     if customer is None or customer.status != "active":
         raise NudgeError("customer_inactive", "Customer is not active.")

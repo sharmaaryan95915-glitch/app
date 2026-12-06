@@ -10,6 +10,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
+from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,7 +29,7 @@ from ...models import (
     StaffUser,
     Ticket,
 )
-from ...schemas import SettingIn, StaffCreate, StaffLoginIn, StaffPatch
+from ...schemas import SETTING_MODELS, SettingIn, StaffCreate, StaffLoginIn, StaffPatch
 from ...security import (
     ROLE_PERMISSIONS,
     ROLES,
@@ -43,7 +44,15 @@ from ...security import (
     verify_password,
 )
 from ...serializers import iso, staff_view
-from ...services.common import DEFAULT_SETTINGS, IST, all_settings, audit, set_setting
+from ...services import agent
+from ...services.common import (
+    DEFAULT_SETTINGS,
+    IST,
+    all_settings,
+    audit,
+    get_setting,
+    set_setting,
+)
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 DB = Annotated[AsyncSession, Depends(get_db)]
@@ -377,27 +386,28 @@ async def audit_log(db: DB, staff: Annotated[StaffUser, Depends(require("audit")
 
 @router.get("/settings")
 async def get_settings_all(db: DB, staff: Staff) -> dict:
-    return {"settings": await all_settings(db), "editable": has_perm(staff.role, "settings")}
+    return {"settings": await all_settings(db), "editable": has_perm(staff.role, "settings"),
+            "ai_available": agent.claude_client() is not None}  # API key or Console sign-in present on the server
 
 
 @router.put("/settings/{key}")
 async def put_setting(key: str, body: SettingIn, request: Request, db: DB,
                       staff: Annotated[StaffUser, Depends(require("settings"))]) -> dict:
-    if key not in DEFAULT_SETTINGS:
+    model = SETTING_MODELS.get(key)
+    if key not in DEFAULT_SETTINGS or model is None:
         raise HTTPException(404, "Unknown setting")
-    default = DEFAULT_SETTINGS[key]
-    if isinstance(default, dict):
-        if not isinstance(body.value, dict):
-            raise HTTPException(422, "Expected an object")
-        unknown = set(body.value) - set(default)
-        if unknown:
-            raise HTTPException(422, f"Unknown keys: {', '.join(sorted(unknown))}")
-    if key == "nudges":
-        delays = body.value.get("delays_minutes", default["delays_minutes"])
-        if not (isinstance(delays, list) and 1 <= len(delays) <= 5 and all(isinstance(d, int) and d >= 5 for d in delays)):
-            raise HTTPException(422, "delays_minutes must be 1-5 whole numbers of at least 5 minutes")
-    await set_setting(db, key, body.value, staff.name)
+    if not isinstance(body.value, dict):
+        raise HTTPException(422, "Expected an object")
+    current = await get_setting(db, key)
+    try:  # a partial object updates only the keys it names
+        value = model.model_validate({**current, **body.value}).model_dump()
+    except ValidationError as exc:
+        raise HTTPException(422, "; ".join(
+            f"{'.'.join(str(p) for p in e['loc']) or key}: {e['msg'].removeprefix('Value error, ')}" for e in exc.errors()
+        )) from None
+    await set_setting(db, key, value, staff.name)
+    changes = {k: {"from": current.get(k), "to": v} for k, v in value.items() if current.get(k) != v}
     await audit(db, actor_type="staff", actor_id=staff.id, actor_name=staff.name, action="setting_changed",
-                entity_type="setting", entity_id=key, details={"value": body.value}, ip=client_ip(request))
+                entity_type="setting", entity_id=key, details=changes, ip=client_ip(request))
     await db.commit()
     return {"settings": await all_settings(db)}

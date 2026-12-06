@@ -164,3 +164,42 @@ async def test_ticket_flow(client):
     bodies = [m["body"] for m in mine["messages"]]
     assert "Please never pay any fee." in bodies and not any("Internal" in b for b in bodies)
     assert mine["ticket"]["status"] == "in_progress"
+
+
+async def test_blocked_customer_is_signed_out_everywhere(client):
+    h = await guest(client, device="device-block-01")
+    me = (await client.get("/api/v1/me", headers=h)).json()["customer"]
+    admin = await staff(client)
+    r = await client.patch(f"/api/admin/customers/{me['id']}", json={"status": "blocked"}, headers=admin)
+    assert r.status_code == 200 and r.json()["customer"]["status"] == "blocked"
+    assert (await client.get("/api/v1/me", headers=h)).status_code == 401
+    r = await client.post("/api/v1/auth/guest", json={"device_id": "device-block-01", "language": "en"})
+    assert r.status_code == 403
+    support = await staff(client, "support@creditpaisa.example")
+    r = await client.patch(f"/api/admin/customers/{me['id']}", json={"status": "active"}, headers=support)
+    assert r.status_code == 403  # support agents cannot block or unblock
+    await client.patch(f"/api/admin/customers/{me['id']}", json={"status": "active"}, headers=admin)
+    assert (await client.get("/api/v1/me", headers=h)).status_code == 200
+
+
+async def test_settings_are_validated_and_audited(client):
+    admin = await staff(client)
+    url = "/api/admin/settings/nudges"
+    before = (await client.get("/api/admin/settings", headers=admin)).json()["settings"]["nudges"]
+    # partial update; delays come back sorted and de-duplicated, other keys untouched
+    r = await client.put(url, headers=admin, json={"value": {"delays_minutes": [1440, 30, 30], "channels": ["sms", "sms", "push"]}})
+    assert r.status_code == 200, r.text
+    saved = r.json()["settings"]["nudges"]
+    assert saved["delays_minutes"] == [30, 1440] and saved["channels"] == ["sms", "push"]
+    assert saved["quiet_start_hour"] == before["quiet_start_hour"]
+    for bad in ({"delays_minutes": [3]}, {"delays_minutes": []}, {"channels": ["fax"]}, {"quiet_end_hour": 24},
+                {"enabled": "maybe"}, {"surprise": 1}):
+        assert (await client.put(url, headers=admin, json={"value": bad})).status_code == 422, bad
+    r = await client.put("/api/admin/settings/banner", headers=admin, json={"value": {"enabled": True, "text": "  "}})
+    assert r.status_code == 422 and "message" in r.json()["detail"]
+    assert (await client.put("/api/admin/settings/unknown", headers=admin, json={"value": {}})).status_code == 404
+    support = await staff(client, "support@creditpaisa.example")
+    assert (await client.put(url, headers=support, json={"value": {"enabled": False}})).status_code == 403
+    entry = (await client.get("/api/admin/audit?action=setting_changed", headers=admin)).json()["items"][0]
+    assert entry["details"]["delays_minutes"] == {"from": before["delays_minutes"], "to": [30, 1440]}
+    assert (await client.put(url, headers=admin, json={"value": before})).status_code == 200

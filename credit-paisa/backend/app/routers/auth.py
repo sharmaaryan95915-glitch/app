@@ -52,6 +52,10 @@ def session(customer: Customer) -> dict:
 
 @router.post("/auth/guest")
 async def guest_login(body: GuestIn, db: DB) -> dict:
+    blocked = (await db.execute(select(Customer.id).where(Customer.device_id == body.device_id,
+                                                          Customer.status == "blocked").limit(1))).first()
+    if blocked:
+        raise HTTPException(403, "This account is not active. Please contact support.")
     existing = (
         await db.execute(
             select(Customer).where(Customer.device_id == body.device_id, Customer.is_guest.is_(True),

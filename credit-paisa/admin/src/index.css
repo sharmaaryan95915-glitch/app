@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+/*
+ * Credit Paisa admin tokens. Brand: navy carries trust, saffron carries action.
+ * Chart roles follow the validated data-viz reference palette (slots 1-4 are
+ * checked for colour-blind separation; see src/lib/chart.ts).
+ */
+@theme {
+  --font-sans: "Mukta", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-brand: "Baloo 2", "Mukta", system-ui, sans-serif;
+
+  --color-ink: #0b2a6f;
+  --color-ink-2: #1a3a85;
+  --color-ink-3: #2b4c9b;
+  --color-ink-soft: #e8edf8;
+  --color-saffron: #ff7a1a;
+  --color-saffron-dark: #d9600a;
+  --color-saffron-soft: #fff0e3;
+  --color-page: #f5f6fa;
+  --color-line: #e3e8f2;
+  --color-line-strong: #cfd6e4;
+  --color-text: #14213d;
+  --color-muted: #5b6478;
+  --color-faint: #8a93a6;
+
+  --color-good: #138808;
+  --color-good-soft: #e6f4e4;
+  --color-warn: #8a5300;
+  --color-warn-soft: #fff4e0;
+  --color-serious: #b4470f;
+  --color-serious-soft: #fdeee6;
+  --color-critical: #c62828;
+  --color-critical-soft: #fdecec;
+  --color-info: #1b64be;
+  --color-info-soft: #e7f1fd;
+
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
+  --color-series-3: #00b894;
+  --color-series-4: #f2a600;
+  --color-series-other: #b8bfcc;
+  --color-grid: #e7e7e7;
+  --color-axis: #c2c2c2;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-text);
+    background: var(--color-page);
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-saffron);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}

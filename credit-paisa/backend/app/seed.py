@@ -441,12 +441,19 @@ async def seed_activity(db: AsyncSession, n_customers: int = 190, days: int = 30
         if channel in ("voice", "chat"):
             await _seed_conversation(db, rng, cust, app, data, channel, lang, created)
 
-        # Analytics events from the app
-        for name in ["app_open", "language_selected", "login_success" if not cust.is_guest else "guest_login",
-                     "voice_started" if channel == "voice" else "form_started"] + \
-                (["offers_viewed"] if app.status not in ("draft", "in_progress", "expired") else []) + \
-                (["lender_clicked"] if app.status in ("redirected", "applied", "approved", "disbursed", "rejected") else []) + \
-                (["emi_calculator_used"] if rng.random() < 0.3 else []) + (["help_opened"] if rng.random() < 0.2 else []):
+        # Analytics events, with the names the app sends (mobile/src/lib/analytics.ts)
+        names = ["language_selected"] + (["guest_login"] if cust.is_guest else ["otp_requested", "login_success"])
+        if channel == "form":
+            names += ["form_opened"] + ["form_step_done"] * len(reached[:-1] if stop is None else reached)
+        else:
+            names += ["saathi_opened"] + ["saathi_turn"] * rng.randint(4, 14)
+        if stop is None:
+            names += ["offers_generated", "offers_viewed"]
+        if app.status in ("redirected", "applied", "approved", "disbursed", "rejected"):
+            names.append("lender_redirect")
+        if app.nudge_count and rng.random() < 0.35:
+            names.append("resumed")
+        for name in names:
             db.add(AnalyticsEvent(device_id=device.device_id, customer_id=cust.id, name=name,
                                   props={"lang": lang, "channel": channel}, created_at=created))
 

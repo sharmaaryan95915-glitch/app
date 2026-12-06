@@ -1,0 +1,6 @@
+# Lint gate used in development and CI: real bugs (pyflakes, syntax, bugbear) and import order.
+target-version = "py313"
+
+[lint]
+select = ["F", "E9", "B", "I"]
+ignore = ["B008"]  # FastAPI's Depends()/Query() defaults are function calls by design

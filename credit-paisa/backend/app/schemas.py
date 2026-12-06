@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .i18n import LANGUAGES
 
@@ -285,3 +285,73 @@ class StaffPatch(BaseModel):
 
 class SettingIn(BaseModel):
     value: Any
+
+
+# One model per key in DEFAULT_SETTINGS. PUT /admin/settings/{key} merges the body over the current value,
+# validates it here and stores the normalised result, so the reminder engine and the app never read bad types.
+class _SettingModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class SupportSetting(_SettingModel):
+    phone: str = Field(min_length=3, max_length=40)
+    email: str = Field(min_length=3, max_length=200)
+    whatsapp: str = Field(default="", max_length=40)
+    hours: str = Field(default="", max_length=80)
+
+
+class GrievanceOfficerSetting(_SettingModel):
+    name: str = Field(min_length=2, max_length=120)
+    email: str = Field(min_length=3, max_length=200)
+    phone: str = Field(min_length=3, max_length=40)
+    address: str = Field(min_length=3, max_length=400)
+    response_days: int = Field(ge=1, le=30)  # RBI: the customer may go to the Ombudsman after 30 days
+
+
+class NudgesSetting(_SettingModel):
+    enabled: bool
+    delays_minutes: list[int] = Field(min_length=1, max_length=5)
+    channels: list[Literal["push", "whatsapp", "sms", "email"]] = Field(min_length=1)
+    quiet_start_hour: int = Field(ge=0, le=23)
+    quiet_end_hour: int = Field(ge=0, le=23)
+    expire_after_days: int = Field(ge=1, le=365)
+    offers_reminder_hours: int = Field(ge=1, le=720)
+
+    @field_validator("delays_minutes")
+    @classmethod
+    def _delays(cls, v: list[int]) -> list[int]:
+        if any(d < 5 for d in v):
+            raise ValueError("each reminder needs at least 5 minutes")
+        if any(d > 60 * 24 * 60 for d in v):
+            raise ValueError("a reminder can wait at most 60 days")
+        # Reminder n goes out after reminder n-1, each measured from the last activity: keep them ascending.
+        return sorted(set(v))
+
+    @field_validator("channels")
+    @classmethod
+    def _channels(cls, v: list[str]) -> list[str]:
+        return list(dict.fromkeys(v))
+
+
+class AiSetting(_SettingModel):
+    enabled: bool
+
+
+class BannerSetting(_SettingModel):
+    enabled: bool
+    text: str = Field(default="", max_length=160)
+
+    @model_validator(mode="after")
+    def _text_when_shown(self) -> BannerSetting:
+        if self.enabled and not self.text:
+            raise ValueError("write the message before showing the notice")
+        return self
+
+
+SETTING_MODELS: dict[str, type[_SettingModel]] = {
+    "support": SupportSetting,
+    "grievance_officer": GrievanceOfficerSetting,
+    "nudges": NudgesSetting,
+    "ai": AiSetting,
+    "banner": BannerSetting,
+}
