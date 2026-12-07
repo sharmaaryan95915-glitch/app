@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BadgeIndianRupee, Bell, Bot, CircleX, Headset, Landmark, ListChecks, Mail, Send, StickyNote, Timer, UserRound } from 'lucide-react'
+import { BadgeIndianRupee, Bell, Bot, CircleX, Headset, ListChecks, Mail, Send, StickyNote, Timer, UserRound } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useParams } from 'react-router'
 
 import { ChannelIcon, LenderName, LinkRow } from '../components/bits'
+import { LenderJourney } from '../components/LenderJourney'
 import { Avatar, Badge, Button, ButtonLink, Card, CardHeader, Checkbox, CopyButton, ErrorBanner, KeyValues, Loading, Meter, Modal, Notice, PageHeader, StatusBadge, Switch, Table, Td, Textarea, Th, Time } from '../components/ui'
 import { api, errorText } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -12,8 +13,6 @@ import { dateOnly, dateTime, inr, inrShort, relTime } from '../lib/format'
 import {
   appStatus,
   channelLabel,
-  clickSource,
-  clickStatus,
   convStatus,
   eventLabel,
   fieldLabel,
@@ -147,7 +146,7 @@ export default function ApplicationDetail() {
           <Answers app={a} />
           <Offers app={a} offers={d.offers} />
           {d.not_eligible.length ? <NotEligible offers={d.not_eligible} /> : null}
-          {d.clicks.length ? <Clicks clicks={d.clicks} /> : null}
+          {d.clicks.length ? <LenderJourney clicks={d.clicks} appId={id} /> : null}
           <Timeline events={d.events} />
         </div>
 
@@ -405,44 +404,6 @@ function NotEligible({ offers }: { offers: Offer[] }) {
           </li>
         ))}
       </ul>
-    </Card>
-  )
-}
-
-function Clicks({ clicks }: { clicks: Click[] }) {
-  return (
-    <Card>
-      <CardHeader icon={Landmark} title="Went to lender" subtitle="Each time the customer opened a lender's tracked link, and what the lender reported back" />
-      <Table className="border-t border-line">
-        <thead>
-          <tr>
-            <Th>Lender</Th>
-            <Th align="right">Amount</Th>
-            <Th>Status</Th>
-            <Th>Reported by</Th>
-            <Th align="right">Disbursed</Th>
-            <Th>Opened</Th>
-          </tr>
-        </thead>
-        <tbody>
-          {clicks.map((k) => (
-            <tr key={k.id}>
-              <Td>
-                <LenderName lender={k.lender} />
-              </Td>
-              <Td align="right">{inr(k.amount)}</Td>
-              <Td>
-                <StatusBadge value={clickStatus(k.status)} />
-              </Td>
-              <Td className="text-muted">{clickSource(k.status_source)}</Td>
-              <Td align="right">{k.disbursed_amount ? inr(k.disbursed_amount) : '—'}</Td>
-              <Td>
-                <Time iso={k.created_at} className="text-muted" />
-              </Td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
     </Card>
   )
 }

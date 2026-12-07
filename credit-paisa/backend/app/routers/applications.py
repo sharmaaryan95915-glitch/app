@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import hmac
-from typing import Annotated
+import json
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
@@ -12,10 +13,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import settings
 from ..db import get_db, utcnow
-from ..models import Application, Customer, Lender, LenderClick, Offer
+from ..models import Application, Customer, Lender, LenderClick, LenderTask, Offer
 from ..schemas import ApplicationCreate, ApplicationPatch, ClickStatusIn, ConsentIn
 from ..security import current_customer
 from ..serializers import application_self, click_view
+from ..services import lender_tasks as lt
 from ..services.common import audit, log_event, new_application_ref, new_resume_token
 from ..services.journey import (
     FIELDS,
@@ -276,6 +278,71 @@ async def report_click_status(click_id: str, body: ClickStatusIn, me: Me, db: DB
     return {"click": click_view(click)}
 
 
+# ---------------------------------------------------------------- after the lender approves
+# Each lender runs its own KYC / NACH / agreement journey and sends links for it. They show
+# up here whether ops pasted them in or the lender's API pushed them: see services/lender_tasks.py.
+@router.get("/applications/{app_id}/tracking")
+async def application_tracking(app_id: str, me: Me, db: DB) -> dict:
+    """Lender-wise status of one application, with whatever each lender is still waiting for."""
+    app = await get_owned_app(db, me, app_id)
+    return await lt.tracker(db, app.id, me.language)
+
+
+@router.get("/lender-steps")
+async def my_lender_steps(me: Me, db: DB) -> dict:
+    """Everything pending with any lender, for the home screen banner."""
+    rows = await lt.pending_for_customer(db, me.id)
+    lenders = {}
+    if rows:
+        found = (await db.execute(select(Lender).where(Lender.id.in_([r.lender_id for r in rows])))).scalars().all()
+        lenders = {lender.id: lender for lender in found}
+    return {
+        "steps": [
+            lt.task_view(r, me.language) | {
+                "application_id": r.application_id,
+                "lender": {"id": lender.id, "name": lender.name, "brand_color": lender.brand_color,
+                           "logo_url": lender.logo_url} if (lender := lenders.get(r.lender_id)) else None,
+            }
+            for r in rows
+        ],
+        "count": len(rows),
+    }
+
+
+async def _owned_task(db: AsyncSession, me: Customer, task_id: str) -> LenderTask:
+    task = await db.get(LenderTask, task_id)
+    if task is None or task.customer_id != me.id:
+        raise HTTPException(404, "Not found")
+    return task
+
+
+@router.post("/lender-steps/{task_id}/opened")
+async def mark_step_opened(task_id: str, me: Me, db: DB) -> dict:
+    """The customer tapped through to the lender. Ops uses this to see who is stuck where."""
+    task = await _owned_task(db, me, task_id)
+    if task.status == "pending":
+        task.status = "opened"
+        task.opened_at = utcnow()
+        await db.commit()
+    return {"step": lt.task_view(task, me.language)}
+
+
+@router.post("/lender-steps/{task_id}/done")
+async def mark_step_done(task_id: str, me: Me, db: DB) -> dict:
+    """The customer says they finished it. The lender's own postback overrides this later."""
+    task = await _owned_task(db, me, task_id)
+    if task.status in lt.OPEN_STATUSES:
+        task.status = "done"
+        task.completed_at = utcnow()
+        app = await db.get(Application, task.application_id)
+        if app is not None:
+            app.last_activity_at = utcnow()
+            await log_event(db, app, "lender_step_done", step="offers",
+                            payload={"kind": task.kind, "click_id": task.click_id, "source": "customer"})
+        await db.commit()
+    return {"step": lt.task_view(task, me.language)}
+
+
 @router.get("/go/{click_id}", include_in_schema=False)
 async def go_to_lender(click_id: str, db: DB):
     click = await db.get(LenderClick, click_id)
@@ -290,10 +357,12 @@ async def lender_postback(lender_slug: str, request: Request, db: DB) -> dict:
     """Server-to-server status updates from lenders:
     /api/v1/postback/<slug>?secret=...&click_id=...&status=applied|approved|disbursed|rejected&amount=..."""
     params = dict(request.query_params)
+    json_body: dict = {}
     if request.method == "POST":
         try:
             body = await request.json()
             if isinstance(body, dict):
+                json_body = body  # kept untouched: `tasks` arrives as a real list, not its repr
                 params.update({k: str(v) for k, v in body.items()})
         except ValueError:
             form = await request.form()
@@ -305,11 +374,39 @@ async def lender_postback(lender_slug: str, request: Request, db: DB) -> dict:
     if lender is None or click is None or click.lender_id != lender.id:
         raise HTTPException(404, "Unknown click")
     status = (params.get("status") or "").lower()
-    if status not in ("applied", "approved", "disbursed", "rejected"):
+    # A lender with an API can also push its journey links here, so KYC / NACH / agreement
+    # steps appear in the customer's app without anyone pasting them. Same rows either way.
+    steps = _postback_tasks(params, json_body.get("tasks"))
+    if status not in ("applied", "approved", "disbursed", "rejected") and not steps:
         raise HTTPException(422, "status must be applied, approved, disbursed or rejected")
     amount = int(float(params["amount"])) if params.get("amount", "").replace(".", "", 1).isdigit() else None
-    await apply_click_status(db, click, status, "postback", amount)
+    if status in ("applied", "approved", "disbursed", "rejected"):
+        await apply_click_status(db, click, status, "postback", amount)
+    created = []
+    if steps:
+        try:
+            created = await lt.upsert(db, click, steps, source="postback", actor=lender.name)
+        except lt.TaskError as e:
+            raise HTTPException(422, str(e)) from e
+        await lt.notify(db, click, created)
     await audit(db, actor_type="system", actor_id=lender.id, actor_name=lender.name, action="lender_postback",
-                entity_type="click", entity_id=click.id, details={"status": status, "amount": amount})
+                entity_type="click", entity_id=click.id,
+                details={"status": status, "amount": amount, "steps": [t.kind for t in created]})
     await db.commit()
-    return {"ok": True}
+    return {"ok": True, "steps": [t.kind for t in created]}
+
+
+def _postback_tasks(params: dict[str, str], from_body: Any = None) -> list[dict]:
+    """Accepts either `tasks=[{"kind":"kyc","url":"..."}]` (JSON body or query string), or the
+    flat form some lenders prefer: kyc_url=...&nach_url=...&agreement_url=..."""
+    raw = from_body if from_body is not None else params.get("tasks")
+    if raw:
+        try:
+            parsed = json.loads(raw) if isinstance(raw, str) else raw
+        except ValueError as e:
+            raise HTTPException(422, "tasks must be a JSON array") from e
+        if not isinstance(parsed, list):
+            raise HTTPException(422, "tasks must be a JSON array")
+        return [t for t in parsed if isinstance(t, dict)]
+    return [{"kind": key[:-4], "url": value}
+            for key, value in params.items() if key.endswith("_url") and value]

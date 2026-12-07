@@ -14,7 +14,7 @@ from ..i18n import LANGUAGES
 from ..models import AnalyticsEvent, AppInstall, Customer, Lender
 from ..schemas import EventsIn, InstallIn
 from ..security import optional_customer
-from ..services import agent, voice
+from ..services import agent, integrations, voice
 from ..services.common import all_settings
 from ..services.journey import FIELDS, STEP_TITLES, STEPS
 from ..services.matching import lender_public
@@ -33,6 +33,9 @@ async def health() -> dict:
 async def app_config(db: DB) -> dict:
     cfg = await all_settings(db)
     lender_count = len((await db.execute(select(Lender.id).where(Lender.is_active.is_(True)))).all())
+    # The app only offers a check that is actually switched on, so nobody is sent down a path
+    # that ends in "this is not available right now".
+    health = await integrations.health(db)
     return {
         "app_name": settings.app_name,
         "tagline": "Built for Bharat · Think for India · Scale for Hindustan",
@@ -50,6 +53,7 @@ async def app_config(db: DB) -> dict:
         },
         "ai": {"engine": "claude" if (agent.claude_client() and cfg["ai"].get("enabled", True)) else "rules"},
         "voice": voice.available(),
+        "verification": {k: health[k] == "live" for k in ("pan", "aadhaar", "bank_account")},
         "partner_lenders": lender_count,
         "support": cfg["support"],
         "grievance_officer": cfg["grievance_officer"],

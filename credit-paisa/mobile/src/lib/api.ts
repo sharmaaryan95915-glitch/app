@@ -9,13 +9,17 @@ import type {
   ChatMessage,
   Conversation,
   Customer,
+  KycEntry,
+  KycResult,
   LangCode,
   LenderPublic,
+  LenderStep,
   OffersResponse,
   OtpChallenge,
   Session,
   Ticket,
   TicketMessage,
+  Tracking,
 } from './types';
 
 /**
@@ -169,9 +173,25 @@ export const api = {
   consent: (id: string, body: { share_with_lenders: boolean; bureau_check: boolean; method: 'tap' | 'voice'; words?: string }) =>
     post<{ application: Application }>(`/api/v1/applications/${id}/consent`, body),
   submit: (id: string, sort = 'apr') => post<OffersResponse>(`/api/v1/applications/${id}/submit?sort=${sort}`),
+
+  // Verification. None of these can block the journey: when a check is off or a vendor is
+  // down the answer is status 'unchecked' with a reason, and the customer carries on.
+  kyc: () => get<{ kyc: Record<string, KycEntry> }>('/api/v1/kyc'),
+  verifyPan: (pan: string, application_id?: string) => post<KycResult>('/api/v1/kyc/pan', { pan, application_id }),
+  aadhaarOtp: (aadhaar: string) =>
+    post<{ status: 'sent' | 'failed' | 'unchecked'; reason: string | null; request_id: string | null }>(
+      '/api/v1/kyc/aadhaar/otp',
+      { aadhaar },
+    ),
+  verifyAadhaar: (request_id: string, otp: string, application_id?: string) =>
+    post<KycResult>('/api/v1/kyc/aadhaar/verify', { request_id, otp, application_id }),
   offers: (id: string, sort = 'apr') => get<OffersResponse>(`/api/v1/applications/${id}/offers?sort=${sort}`),
   applyOffer: (offerId: string) =>
     post<{ click_id: string; redirect_url: string; lender: string; tracking_link: string }>(`/api/v1/offers/${offerId}/apply`),
+  tracking: (appId: string) => get<Tracking>(`/api/v1/applications/${appId}/tracking`),
+  lenderSteps: () => get<{ steps: LenderStep[]; count: number }>('/api/v1/lender-steps'),
+  stepOpened: (stepId: string) => post<{ step: LenderStep }>(`/api/v1/lender-steps/${stepId}/opened`),
+  stepDone: (stepId: string) => post<{ step: LenderStep }>(`/api/v1/lender-steps/${stepId}/done`),
   clickStatus: (clickId: string, status: 'applied' | 'approved' | 'disbursed' | 'rejected' | 'not_applied', amount?: number) =>
     post(`/api/v1/clicks/${clickId}/status`, { status, amount }),
   resume: (token: string, device_id: string) =>

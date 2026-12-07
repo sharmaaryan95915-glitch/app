@@ -315,3 +315,147 @@ async def test_verification_is_skipped_rather_than_blocking_when_it_is_off(clien
     assert kyc.name_matches("Sunita Devi", "SUNITA DEVI KUMARI")
     assert not kyc.name_matches("Sunita Devi", "Rakesh Sharma")
     assert kyc.band_for(781) == "750_plus" and kyc.band_for(None) is None
+
+
+async def test_pan_check_fills_the_form_in_and_never_blocks(client, monkeypatch):
+    from app.services import kyc
+
+    h = await guest(client, device="device-kyc-01")
+    app = (await client.post("/api/v1/applications", headers=h, json={"channel": "form", "force_new": True})).json()["application"]
+    admin = await staff(client)
+    try:
+        # Nothing connected: the PAN is kept, marked unchecked, and the journey carries on.
+        bad = await client.post("/api/v1/kyc/pan", headers=h, json={"pan": "NOPE"})
+        assert bad.status_code == 422 and "ABCDE1234F" in bad.json()["detail"]
+        r = await client.post("/api/v1/kyc/pan", headers=h, json={"pan": "abcde1234f", "application_id": app["id"]})
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["status"] == "unchecked" and body["reason"] == "no provider connected" and body["filled"] == {}
+        assert body["application"]["data"]["pan_masked"] == "XXXXX1234F" and "pan" not in body["application"]["data"]
+
+        # Connect a vendor. Now the same PAN fills the name and age in for the customer.
+        r = await client.put("/api/admin/integrations/pan", headers=admin, json={
+            "provider": "custom", "enabled": True,
+            "config": {"url": "https://vendor.example/pan"}, "secrets": {"api_key": "k"}})
+        assert r.status_code == 200 and r.json()["state"]["health"] == "live"
+
+        async def fake(st, pan):
+            return {"_status": 200, "name": "SUNITA DEVI KUMARI", "dob": "1988-03-02"}
+
+        monkeypatch.setattr(kyc, "_pan_custom", fake)
+        r = await client.post("/api/v1/kyc/pan", headers=h, json={"pan": "ABCDE1234F", "application_id": app["id"]})
+        body = r.json()
+        assert body["status"] == "verified" and body["name"] == "SUNITA DEVI KUMARI"
+        assert body["filled"] == {"full_name": "Sunita Devi Kumari", "age": 38}
+        assert body["application"]["data"]["full_name"] == "Sunita Devi Kumari"
+
+        # An answer the customer already gave is never overwritten by a vendor.
+        await client.patch(f"/api/v1/applications/{app['id']}", headers=h, json={"data": {"full_name": "Sunita D"}})
+        r = await client.post("/api/v1/kyc/pan", headers=h, json={"pan": "ABCDE1234F", "application_id": app["id"]})
+        assert r.json()["filled"] == {} and r.json()["application"]["data"]["full_name"] == "Sunita D"
+
+        # The customer sees a badge and never the number; staff see it masked without the PII role.
+        mine = (await client.get("/api/v1/kyc", headers=h)).json()["kyc"]
+        assert mine["pan"] == {"status": "verified", "last4": "234F", "name": "SUNITA DEVI KUMARI",
+                               "verified_at": mine["pan"]["verified_at"], "attempts_left": 2}
+        me = (await client.get("/api/v1/me", headers=h)).json()["customer"]
+        analyst = await staff(client, "analyst@creditpaisa.example")
+        seen = (await client.get(f"/api/admin/customers/{me['id']}", headers=analyst)).json()["customer"]
+        assert seen["kyc"]["pan"]["number"] == "XXXXX234F" and seen["kyc"]["pan"]["dob"] is None
+        full = (await client.get(f"/api/admin/customers/{me['id']}", headers=admin)).json()["customer"]
+        assert full["kyc"]["pan"]["number"] == "ABCDE1234F" and full["kyc"]["pan"]["dob"] == "1988-03-02"
+
+        # Five tries a day, then the door closes until tomorrow — but the journey is untouched.
+        for _ in range(2):
+            assert (await client.post("/api/v1/kyc/pan", headers=h, json={"pan": "ABCDE1234F"})).status_code == 200
+        over = await client.post("/api/v1/kyc/pan", headers=h, json={"pan": "ABCDE1234F"})
+        assert over.status_code == 429
+        assert (await client.get(f"/api/v1/applications/{app['id']}", headers=h)).status_code == 200
+    finally:
+        await _reset_integration("pan")
+
+
+async def test_the_lender_journey_links_reach_the_customer_and_track_themselves(client):
+    """After a lender approves it sends KYC / NACH / agreement links. Ops pastes them against
+    the lead, the customer sees exactly what is pending, and every tap is recorded."""
+    h = await guest(client, device="device-journey-1")
+    r = await client.post("/api/v1/auth/otp/request", json={"phone": "9876500042"})
+    assert r.json()["dev_code"] == "123456"
+    ok = (await client.post("/api/v1/auth/otp/verify", headers=h,
+                            json={"phone": "9876500042", "code": "123456", "device_id": "device-journey-1"})).json()
+    h = {"Authorization": f"Bearer {ok['token']}"}
+    app = (await client.post("/api/v1/applications", headers=h, json={"channel": "form", "force_new": True})).json()["application"]
+    await client.patch(f"/api/v1/applications/{app['id']}", headers=h, json={"data": FULL_PROFILE})
+    await client.post(f"/api/v1/applications/{app['id']}/consent", headers=h, json={"share_with_lenders": True})
+    offers = (await client.post(f"/api/v1/applications/{app['id']}/submit", headers=h)).json()
+    go = (await client.post(f"/api/v1/offers/{offers['offers'][0]['id']}/apply", headers=h)).json()
+    click_id = go["click_id"]
+
+    admin = await staff(client)
+    # A link that is not a link is refused before it ever reaches a customer.
+    bad = await client.post(f"/api/admin/clicks/{click_id}/steps", headers=admin,
+                            json={"tasks": [{"kind": "kyc", "url": "javascript:alert(1)"}]})
+    assert bad.status_code == 422
+
+    saved = await client.post(f"/api/admin/clicks/{click_id}/steps", headers=admin, json={
+        "tasks": [
+            {"kind": "V-KYC", "url": "https://partner.example/vkyc/abc"},      # lender's own spelling
+            {"kind": "eNACH", "url": "https://partner.example/nach/abc"},
+            {"kind": "physical_verification", "instructions": "Our agent will visit on Tuesday."},
+        ],
+        "notify": True,
+    })
+    assert saved.status_code == 200, saved.text
+    kinds = [s["kind"] for s in saved.json()["steps"]]
+    assert kinds == ["video_kyc", "nach", "physical_verification"]  # normalised and ordered
+    assert any(n["status"] == "sent" for n in saved.json()["notified"])
+
+    # One message listing everything, not one per step, and it names the steps.
+    async with SessionLocal() as db:
+        notes = (await db.execute(select(Notification).where(Notification.template == "lender_task"))).scalars().all()
+    assert len(notes) >= 1 and "Video KYC" in notes[0].body and "e-NACH" in notes[0].body
+
+    # The customer sees it lender by lender.
+    track = (await client.get(f"/api/v1/applications/{app['id']}/tracking", headers=h)).json()
+    assert track["pending_count"] == 3 and len(track["lenders"]) == 1
+    row = track["lenders"][0]
+    assert row["pending_count"] == 3 and row["stage"]["index"] == 0
+    visit = next(s for s in row["tasks"] if s["kind"] == "physical_verification")
+    assert visit["open_url"] is None and not visit["needs_link"]  # a visit has no link to tap
+
+    steps = (await client.get("/api/v1/lender-steps", headers=h)).json()
+    assert steps["count"] == 3 and steps["steps"][0]["lender"]["name"]
+
+    # Tapping the tracked link records the open and then hands over to the lender.
+    vkyc = next(s for s in row["tasks"] if s["kind"] == "video_kyc")
+    landing = await client.get(f"/t/{vkyc['id']}")
+    assert landing.status_code == 200 and "https://partner.example/vkyc/abc" in landing.text
+    after = (await client.get(f"/api/v1/applications/{app['id']}/tracking", headers=h)).json()["lenders"][0]
+    assert next(s for s in after["tasks"] if s["kind"] == "video_kyc")["status"] == "opened"
+
+    # The customer says they finished one; re-pasting that link must not reopen it.
+    done = await client.post(f"/api/v1/lender-steps/{vkyc['id']}/done", headers=h)
+    assert done.json()["step"]["status"] == "done"
+    await client.post(f"/api/admin/clicks/{click_id}/steps", headers=admin,
+                      json={"tasks": [{"kind": "video_kyc", "url": "https://partner.example/vkyc/new"}], "notify": False})
+    again = (await client.get(f"/api/v1/applications/{app['id']}/tracking", headers=h)).json()["lenders"][0]
+    assert next(s for s in again["tasks"] if s["kind"] == "video_kyc")["status"] == "done"
+    assert again["pending_count"] == 2
+
+    # A lender with an API pushes the same rows itself.
+    slug = offers["offers"][0]["lender"]["slug"]
+    pushed = await client.post(f"/api/v1/postback/{slug}?secret=dev-postback-secret", json={
+        "click_id": click_id, "status": "approved",
+        "tasks": [{"kind": "agreement", "url": "https://partner.example/esign/abc"}],
+    })
+    assert pushed.status_code == 200 and pushed.json()["steps"] == ["agreement"]
+    final = (await client.get(f"/api/v1/applications/{app['id']}/tracking", headers=h)).json()["lenders"][0]
+    assert final["status"] == "approved" and final["stage"]["index"] == 2
+    agreement = next(s for s in final["tasks"] if s["kind"] == "agreement")
+    assert agreement["status"] == "pending"
+
+    # Staff can see where the customer is stuck without opening the app.
+    detail = (await client.get(f"/api/admin/applications/{app['id']}", headers=admin)).json()
+    block = next(c for c in detail["clicks"] if c["id"] == click_id)
+    assert {s["kind"]: s["source"] for s in block["steps"]}["agreement"] == "postback"
+    assert next(s for s in block["steps"] if s["kind"] == "video_kyc")["opened_at"]

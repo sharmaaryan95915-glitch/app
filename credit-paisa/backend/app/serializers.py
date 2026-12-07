@@ -23,6 +23,7 @@ from .services.journey import (
     next_field_to_ask,
     public_view,
 )
+from .services.kyc import kyc_admin_view, kyc_view
 
 
 def iso(dt) -> str | None:
@@ -42,6 +43,7 @@ def customer_self(c: Customer) -> dict[str, Any]:
         "city": c.city,
         "state": c.state,
         "consents": c.consents or {},
+        "kyc": kyc_view(c),
         "created_at": iso(c.created_at),
     }
 
@@ -178,6 +180,7 @@ def customer_admin(c: Customer, *, pii: bool) -> dict[str, Any]:
         "state": c.state,
         "pincode": c.pincode,
         "consents": c.consents or {},
+        "kyc": kyc_admin_view(c, pii=pii),
         "acquisition": c.acquisition or {},
         "created_at": iso(c.created_at),
         "last_seen_at": iso(c.last_seen_at),

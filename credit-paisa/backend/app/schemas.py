@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -386,3 +387,56 @@ class IntegrationTestIn(BaseModel):
     value: str = Field(default="", max_length=40)
     ifsc: str = Field(default="", max_length=20)
     name: str = Field(default="", max_length=120)
+
+
+# ---------------------------------------------------------------- KYC
+class PanIn(BaseModel):
+    # Loose here on purpose: the shape is checked in services/kyc.py, which answers in the
+    # customer's own words ("PAN should look like ABCDE1234F") rather than pydantic's.
+    pan: str = Field(min_length=1, max_length=20)
+    application_id: str | None = Field(default=None, max_length=36)
+
+
+class AadhaarOtpIn(BaseModel):
+    aadhaar: str = Field(min_length=1, max_length=20)
+
+
+class AadhaarVerifyIn(BaseModel):
+    request_id: str = Field(min_length=1, max_length=120)
+    otp: str = Field(min_length=4, max_length=8)
+    application_id: str | None = Field(default=None, max_length=36)
+
+
+class BankAccountIn(BaseModel):
+    account_number: str = Field(min_length=6, max_length=20)
+    ifsc: str = Field(min_length=11, max_length=11)
+
+
+# ---------------------------------------------------------------- lender journey steps
+class LenderTaskIn(BaseModel):
+    """One post-approval step, as ops pastes it from the lender's mail or portal."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    kind: str = Field(max_length=40)
+    url: str | None = Field(default=None, max_length=1200)
+    label: str | None = Field(default=None, max_length=120)
+    instructions: str | None = Field(default=None, max_length=600)
+    due_at: datetime | None = None
+
+
+class LenderTasksIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    tasks: list[LenderTaskIn] = Field(min_length=1, max_length=12)
+    notify: bool = True
+
+
+class LenderTaskPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    status: Literal["pending", "opened", "done", "not_needed", "expired"] | None = None
+    url: str | None = Field(default=None, max_length=1200)
+    label: str | None = Field(default=None, max_length=120)
+    instructions: str | None = Field(default=None, max_length=600)
+    due_at: datetime | None = None

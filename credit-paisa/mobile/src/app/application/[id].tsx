@@ -1,8 +1,8 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { LenderMark } from '@/components/OfferCard';
+import { LenderTrackerCard } from '@/components/LenderTracker';
 import { StatusSheet } from '@/components/StatusSheet';
 import { Badge, Banner, Button, Card, Header, Icon, Loading, ProgressBar, Row, Screen, SectionTitle, Txt } from '@/components/ui';
 import { optionLabel, useLang, useT } from '@/i18n';
@@ -11,7 +11,7 @@ import { inr, shortDate, timeAgo } from '@/lib/format';
 import { fieldsFor, isEmpty, STEPS } from '@/lib/journey';
 import { useApp } from '@/lib/store';
 import { colors } from '@/lib/theme';
-import type { Application, LenderRedirect } from '@/lib/types';
+import type { Application, LenderRedirect, Tracking } from '@/lib/types';
 
 /** One application: status, answers, every lender hand-off and its outcome. */
 export default function ApplicationDetail() {
@@ -19,6 +19,7 @@ export default function ApplicationDetail() {
   const lang = useLang();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [app, setApp] = useState<Application | null>(null);
+  const [tracking, setTracking] = useState<Tracking | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statusFor, setStatusFor] = useState<LenderRedirect | null>(null);
   const [saved, setSaved] = useState(false);
@@ -29,6 +30,13 @@ export default function ApplicationDetail() {
       setError(null);
     } catch (e) {
       setError((e as ApiError).isNetwork ? t('common.error_network') : (e as Error).message);
+      return;
+    }
+    // Lender-wise status and whatever each lender is still waiting for.
+    try {
+      setTracking(await api.tracking(id));
+    } catch {
+      setTracking(null);
     }
   }, [id, t]);
 
@@ -96,36 +104,22 @@ export default function ApplicationDetail() {
         ) : null}
       </Card>
 
-      {app.lender_redirects?.length ? (
+      {tracking?.lenders.length ? (
         <>
-          <SectionTitle>{t('loans.applied_with')}</SectionTitle>
-          <Card style={{ paddingVertical: 4 }}>
-            {app.lender_redirects.map((c, i) => (
-              <Row key={c.id} gap={10} style={[styles.row, i === 0 && { borderTopWidth: 0 }]}>
-                {c.lender ? <LenderMark lender={c.lender} size={36} /> : null}
-                <View style={{ flex: 1 }}>
-                  <Txt v="smallStrong">{c.lender?.name ?? '—'}</Txt>
-                  <Txt v="caption">
-                    {inr(c.disbursed_amount ?? c.amount)} · {shortDate(c.status_updated_at ?? c.created_at, lang)}
-                  </Txt>
-                </View>
-                <Badge label={t(`click.${c.status}`)} status={c.status} />
-                {c.status !== 'disbursed' && c.status !== 'rejected' ? (
-                  <Pressable
-                    onPress={() => {
-                      setSaved(false);
-                      setStatusFor(c);
-                    }}
-                    hitSlop={10}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('loans.update_status')}
-                  >
-                    <Icon name="pencil-outline" size={20} color={colors.accentDark} />
-                  </Pressable>
-                ) : null}
-              </Row>
+          <SectionTitle>{t('track.title')}</SectionTitle>
+          <View style={{ gap: 12 }}>
+            {tracking.lenders.map((row) => (
+              <LenderTrackerCard
+                key={row.click_id}
+                row={row}
+                onChanged={() => void load()}
+                onReportStatus={() => {
+                  setSaved(false);
+                  setStatusFor(app.lender_redirects?.find((c) => c.id === row.click_id) ?? null);
+                }}
+              />
             ))}
-          </Card>
+          </View>
         </>
       ) : null}
 

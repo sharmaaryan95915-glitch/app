@@ -30,6 +30,7 @@ from .models import (
     Customer,
     Lender,
     LenderClick,
+    LenderTask,
     Message,
     Notification,
     StaffUser,
@@ -376,7 +377,7 @@ async def seed_activity(db: AsyncSession, n_customers: int = 190, days: int = 30
                 t_cursor += timedelta(minutes=rng.randint(1, 40))
                 status = rng.choices(["clicked", "applied", "approved", "disbursed", "rejected"],
                                      weights=[34, 22, 10, 22, 12])[0]
-                click = LenderClick(application_id=app.id, customer_id=cust.id, lender_id=offer.lender_id,
+                click = LenderClick(id=new_id(), application_id=app.id, customer_id=cust.id, lender_id=offer.lender_id,
                                     offer_id=offer.id, amount=offer.amount,
                                     redirect_url=by_id[offer.lender_id].utm_url.replace("{click_id}", "demo"),
                                     status=status, status_source=rng.choice(["postback", "customer"]) if status != "clicked" else "click",
@@ -389,6 +390,25 @@ async def seed_activity(db: AsyncSession, n_customers: int = 190, days: int = 30
                 events.append(ApplicationEvent(application_id=app.id, customer_id=cust.id, type="lender_redirect",
                                                step="offers", payload={"lender": by_id[offer.lender_id].slug},
                                                created_at=t_cursor))
+                # Once a lender approves it sends its own journey links. Ops pastes them in,
+                # so approved and disbursed leads carry a few steps at different stages.
+                if status in ("approved", "disbursed"):
+                    lender = by_id[offer.lender_id]
+                    at = (click.status_updated_at or t_cursor) + timedelta(hours=1)
+                    plan = [("kyc", "done"), ("video_kyc", "done" if status == "disbursed" else "opened"),
+                            ("bank_verification", "done" if status == "disbursed" else "pending"),
+                            ("nach", "done" if status == "disbursed" else "pending"),
+                            ("agreement", "done" if status == "disbursed" else "pending")]
+                    for kind, st in plan:
+                        db.add(LenderTask(
+                            click_id=click.id, application_id=app.id, customer_id=cust.id,
+                            lender_id=lender.id, kind=kind, status=st, source="staff",
+                            created_by="Ops Executive",
+                            url=f"https://partner.{lender.slug}.example/{kind.replace('_', '-')}/{click.id[:8]}",
+                            notified_at=at, created_at=at, updated_at=at,
+                            opened_at=at + timedelta(minutes=12) if st in ("opened", "done") else None,
+                            completed_at=at + timedelta(hours=2) if st == "done" else None,
+                        ))
             app.last_activity_at = t_cursor
         elif (now - app.last_activity_at) > timedelta(days=EXPIRE_DAYS):
             app.status = "expired"

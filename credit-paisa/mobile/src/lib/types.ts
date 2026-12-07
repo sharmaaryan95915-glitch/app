@@ -52,6 +52,51 @@ export interface LenderRedirect {
   status_updated_at: string | null;
 }
 
+/** One step a lender asks for after it approves: KYC, video KYC, e-NACH, the agreement. */
+export interface LenderStep {
+  id: string;
+  click_id: string;
+  kind: string;
+  title: string;
+  status: 'pending' | 'opened' | 'done' | 'not_needed' | 'expired';
+  instructions: string | null;
+  has_link: boolean;
+  needs_link: boolean;
+  open_url: string | null;
+  due_at: string | null;
+  opened_at: string | null;
+  completed_at: string | null;
+  created_at: string | null;
+  application_id?: string;
+  lender?: { id: string; name: string; brand_color: string; logo_url: string | null } | null;
+}
+
+export interface TrackedLender {
+  click_id: string;
+  lender: {
+    id: string;
+    name: string;
+    brand_color: string;
+    logo_url: string | null;
+    disbursal_time?: string;
+    grievance_email?: string | null;
+    grievance_phone?: string | null;
+  } | null;
+  status: LenderRedirect['status'];
+  status_source: string | null;
+  amount: number | null;
+  stage: { index: number; total: number; rejected: boolean };
+  applied_at: string | null;
+  updated_at: string | null;
+  tasks: LenderStep[];
+  pending_count: number;
+}
+
+export interface Tracking {
+  lenders: TrackedLender[];
+  pending_count: number;
+}
+
 export interface Application {
   id: string;
   ref_no: string;
@@ -214,6 +259,8 @@ export interface AppConfig {
   default_language: LangCode;
   ai: { engine: 'claude' | 'rules' };
   voice: { server_stt: boolean; server_tts: boolean };
+  /** Which checks are connected and switched on. The app only offers these. */
+  verification: { pan: boolean; aadhaar: boolean; bank_account: boolean };
   partner_lenders: number;
   support: { phone?: string; whatsapp?: string; email?: string; hours?: string };
   grievance_officer: { name?: string; email?: string; phone?: string; address?: string };
@@ -225,6 +272,26 @@ export interface AppConfig {
 export interface Session {
   token: string;
   customer: Customer;
+}
+
+export type KycStatus = 'verified' | 'unchecked' | 'failed';
+
+export interface KycEntry {
+  status: KycStatus;
+  last4: string | null;
+  name: string | null;
+  verified_at: string | null;
+  attempts_left: number;
+}
+
+export interface KycResult {
+  status: KycStatus;
+  name: string | null;
+  last4: string | null;
+  reason: string | null;
+  /** Fields the check filled in for the customer, e.g. { full_name, age }. */
+  filled: Record<string, string | number>;
+  application: Application | null;
 }
 
 export interface OtpChallenge {

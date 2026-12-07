@@ -45,11 +45,31 @@ export interface Customer {
   state: string | null
   pincode: string | null
   consents: Record<string, Consent>
+  /** PAN, Aadhaar, bank and bureau checks. Numbers are masked unless the role has `pii`. */
+  kyc: Record<string, KycRecord>
   acquisition: Record<string, string>
   created_at: string | null
   last_seen_at: string | null
   deletion_requested_at: string | null
   applications?: number
+}
+
+export interface KycRecord {
+  status: string
+  number?: string | null
+  name?: string | null
+  dob?: string | null
+  provider?: string | null
+  reason?: string | null
+  verified_at?: string | null
+  at?: string | null
+  ifsc?: string | null
+  name_at_bank?: string | null
+  score?: number | null
+  band?: string | null
+  active_loans?: number | null
+  existing_emi?: number | null
+  pulled_at?: string | null
 }
 
 export type JourneyData = Record<string, string | number | boolean | null | undefined>
@@ -134,6 +154,31 @@ export interface Click {
   disbursed_amount: number | null
   created_at: string
   status_updated_at: string | null
+  steps?: LenderStep[]
+}
+
+/** One post-approval step a lender asked for: KYC, video KYC, e-NACH, the agreement. */
+export interface LenderStep {
+  id: string
+  click_id: string
+  kind: string
+  title: string
+  status: 'pending' | 'opened' | 'done' | 'not_needed' | 'expired'
+  instructions: string | null
+  has_link: boolean
+  needs_link: boolean
+  open_url: string | null
+  due_at: string | null
+  opened_at: string | null
+  completed_at: string | null
+  created_at: string | null
+  url?: string | null
+  label?: string | null
+  source?: string
+  created_by?: string | null
+  reminders?: number
+  notified_at?: string | null
+  last_reminder_at?: string | null
 }
 
 export interface AppEvent {

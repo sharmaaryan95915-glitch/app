@@ -20,6 +20,7 @@ from ...models import (
     Customer,
     Lender,
     LenderClick,
+    LenderTask,
     Message,
     Notification,
     StaffUser,
@@ -30,6 +31,8 @@ from ...schemas import (
     AppAdminPatch,
     ConversationMessageIn,
     CustomerAdminPatch,
+    LenderTaskPatch,
+    LenderTasksIn,
     NudgeIn,
     StaffReplyIn,
     TicketAdminPatch,
@@ -45,6 +48,7 @@ from ...serializers import (
     ticket_message_view,
     ticket_self,
 )
+from ...services import lender_tasks as lt
 from ...services import nudges as nudge_service
 from ...services.agent import staff_message_content
 from ...services.common import audit, get_setting, is_quiet_hours, log_event
@@ -112,6 +116,7 @@ async def application_detail(app_id: str, request: Request, db: DB,
                                .order_by(LenderClick.created_at))).scalars().all()
     for c in clicks:
         c.lender = await db.get(Lender, c.lender_id)
+    steps = await lt.for_clicks(db, [c.id for c in clicks])
     notes = (await db.execute(select(Notification).where(Notification.application_id == app.id)
                               .order_by(Notification.created_at.desc()))).scalars().all()
     convs = (await db.execute(select(Conversation).where(Conversation.application_id == app.id))).scalars().all()
@@ -125,12 +130,107 @@ async def application_detail(app_id: str, request: Request, db: DB,
         "events": [{"id": e.id, "type": e.type, "step": e.step, "payload": e.payload, "at": iso(e.created_at)} for e in events],
         "offers": [offer_payload(o, i + 1) for i, o in enumerate(eligible)],
         "not_eligible": [offer_payload(o) for o in others],
-        "clicks": [click_view(c) for c in clicks],
+        "clicks": [click_view(c) | {"steps": [lt.task_view(t, for_staff=True) for t in steps.get(c.id, [])]}
+                   for c in clicks],
         "notifications": [notification_view(n, pii=pii) for n in notes],
         "conversations": [conversation_self(c) for c in convs],
         "tickets": [ticket_self(t) for t in tickets],
         "resume_link": nudge_service.resume_link(app) if pii else None,
     }
+
+# ---------------------------------------------------------------- lender journey steps
+# What ops does after a lender approves: paste the KYC / NACH / agreement links the lender
+# sent, press Notify, and the customer sees them in the app. See services/lender_tasks.py.
+@router.post("/clicks/{click_id}/steps")
+async def add_lender_steps(click_id: str, body: LenderTasksIn, request: Request, db: DB,
+                           staff: Annotated[StaffUser, Depends(require("applications:write"))]) -> dict:
+    click = await db.get(LenderClick, click_id)
+    if click is None:
+        raise HTTPException(404, "Lender hand-off not found")
+    try:
+        tasks = await lt.upsert(db, click, [t.model_dump() for t in body.tasks], source="staff", actor=staff.name)
+    except lt.TaskError as e:
+        raise HTTPException(422, str(e)) from e
+    notes = await lt.notify(db, click, tasks) if body.notify else []
+    app = await db.get(Application, click.application_id)
+    if app is not None:
+        app.last_activity_at = utcnow()
+        await log_event(db, app, "lender_steps_added", step="offers",
+                        payload={"click_id": click.id, "kinds": [t.kind for t in tasks], "by": staff.name,
+                                 "notified": [n.channel for n in notes]})
+    await audit(db, actor_type="staff", actor_id=staff.id, actor_name=staff.name, action="lender_steps_added",
+                entity_type="click", entity_id=click.id, ip=client_ip(request),
+                details={"kinds": [t.kind for t in tasks], "notified": bool(notes)})
+    await db.commit()
+    return {"steps": [lt.task_view(t, for_staff=True) for t in lt.sort_tasks(tasks)],
+            "notified": [{"channel": n.channel, "status": n.status} for n in notes]}
+
+
+@router.post("/clicks/{click_id}/steps/notify")
+async def notify_lender_steps(click_id: str, request: Request, db: DB,
+                              staff: Annotated[StaffUser, Depends(require("applications:write"))]) -> dict:
+    """Send the pending list again — the customer lost the message, or ops wants to chase."""
+    click = await db.get(LenderClick, click_id)
+    if click is None:
+        raise HTTPException(404, "Lender hand-off not found")
+    tasks = (await lt.for_clicks(db, [click.id])).get(click.id, [])
+    pending = [t for t in tasks if t.status in lt.OPEN_STATUSES]
+    if not pending:
+        raise HTTPException(409, "Nothing is pending with this lender")
+    notes = await lt.notify(db, click, pending, reminder=True)
+    if not notes:
+        raise HTTPException(409, "No channel is both reachable for this customer and switched on in Integrations.")
+    await audit(db, actor_type="staff", actor_id=staff.id, actor_name=staff.name, action="lender_steps_notified",
+                entity_type="click", entity_id=click.id, ip=client_ip(request),
+                details={"kinds": [t.kind for t in pending]})
+    await db.commit()
+    return {"notified": [{"channel": n.channel, "status": n.status} for n in notes]}
+
+
+@router.patch("/lender-steps/{task_id}")
+async def update_lender_step(task_id: str, body: LenderTaskPatch, request: Request, db: DB,
+                             staff: Annotated[StaffUser, Depends(require("applications:write"))]) -> dict:
+    task = await db.get(LenderTask, task_id)
+    if task is None:
+        raise HTTPException(404, "Step not found")
+    changes: dict[str, Any] = {}
+    if body.url is not None:
+        try:
+            task.url = lt.clean_url(body.url)
+        except lt.TaskError as e:
+            raise HTTPException(422, str(e)) from e
+        changes["url"] = True
+    for field in ("label", "instructions", "due_at"):
+        value = getattr(body, field)
+        if value is not None:
+            setattr(task, field, value)
+            changes[field] = True
+    if body.status is not None and body.status != task.status:
+        task.status = body.status
+        task.completed_at = utcnow() if body.status in lt.DONE_STATUSES else None
+        changes["status"] = body.status
+    task.updated_at = utcnow()
+    await audit(db, actor_type="staff", actor_id=staff.id, actor_name=staff.name, action="lender_step_updated",
+                entity_type="lender_step", entity_id=task.id, ip=client_ip(request),
+                details={"kind": task.kind} | changes)
+    await db.commit()
+    return {"step": lt.task_view(task, for_staff=True)}
+
+
+@router.delete("/lender-steps/{task_id}")
+async def delete_lender_step(task_id: str, request: Request, db: DB,
+                             staff: Annotated[StaffUser, Depends(require("applications:write"))]) -> dict:
+    """For a step added by mistake. One the customer finished is kept as a record instead."""
+    task = await db.get(LenderTask, task_id)
+    if task is None:
+        raise HTTPException(404, "Step not found")
+    if task.status in lt.DONE_STATUSES:
+        raise HTTPException(409, "This step is already finished; mark it 'not needed' instead of deleting it.")
+    await db.delete(task)
+    await audit(db, actor_type="staff", actor_id=staff.id, actor_name=staff.name, action="lender_step_deleted",
+                entity_type="lender_step", entity_id=task_id, ip=client_ip(request), details={"kind": task.kind})
+    await db.commit()
+    return {"ok": True}
 
 
 @router.patch("/applications/{app_id}")

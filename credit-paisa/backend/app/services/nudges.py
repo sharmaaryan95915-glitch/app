@@ -20,6 +20,7 @@ from ..config import settings
 from ..db import utcnow
 from ..i18n import format_inr
 from ..models import Application, Customer, LenderClick, Notification
+from . import lender_tasks
 from .common import get_setting, is_quiet_hours, log_event
 from .notify import channels_for, notify_customer
 
@@ -124,7 +125,7 @@ async def _claim_run(db: AsyncSession) -> bool:
 async def run_due_nudges(db: AsyncSession, now: datetime | None = None) -> dict[str, Any]:
     now = now or utcnow()
     cfg = await get_setting(db, "nudges")
-    summary = {"sent": 0, "skipped": 0, "expired": 0, "quiet_hours": False}
+    summary = {"sent": 0, "skipped": 0, "expired": 0, "quiet_hours": False, "lender_steps": 0}
     if not cfg.get("enabled", True) or not await _claim_run(db):
         return summary
 
@@ -185,6 +186,10 @@ async def run_due_nudges(db: AsyncSession, now: datetime | None = None) -> dict[
         )
     ).scalars().all()
     candidates.extend(rows)
+
+    # 4. Steps a lender is still waiting for (KYC, NACH, agreement) — chased on the same
+    # schedule, so quiet hours and the opt-out are already honoured above.
+    summary["lender_steps"] = await lender_tasks.remind_due(db, now)
 
     for app in candidates:
         try:

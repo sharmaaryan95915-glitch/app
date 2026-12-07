@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { JourneyField } from '@/components/FormFields';
+import { VerifyIdentity } from '@/components/VerifyIdentity';
 import { Banner, Button, Card, CheckRow, Header, Icon, Loading, Row, Screen, Txt } from '@/components/ui';
 import { optionLabel, useLang, useT, type TFunc } from '@/i18n';
 import { track } from '@/lib/analytics';
@@ -55,6 +56,7 @@ export default function ApplyStep() {
   const lang = useLang();
   const params = useLocalSearchParams<{ step?: string; amount?: string; tenure?: string }>();
   const voice = useVoiceInput();
+  const config = useApp((s) => s.config);
   const [step, setStep] = useState<StepKey>((STEPS as string[]).includes(params.step ?? '') ? (params.step as StepKey) : 'loan');
   const [app, setApp] = useState<Application | null>(null);
   const [data, setData] = useState<Record<string, any>>({});
@@ -310,18 +312,34 @@ export default function ApplyStep() {
       ) : null}
 
       {!isReview ? (
-        fieldsFor(step, data).map((f) => (
-          <JourneyField
-            key={f.key}
-            def={f}
-            value={data[f.key]}
-            error={errors[f.key]}
-            required={isRequired(f, data)}
-            onChange={(v) => change(f.key, v)}
-            onMic={micFor(f)}
-            listening={listeningField === f.key}
-          />
-        ))
+        <>
+          {step === 'credit' ? (
+            <VerifyIdentity
+              applicationId={app.id}
+              pan={data.pan ?? data.pan_masked}
+              onApplication={(a) => {
+                setApp(a);
+                setData((d) => ({ ...d, ...a.data }));
+                useApp.getState().setActiveApp(a);
+              }}
+            />
+          ) : null}
+          {fieldsFor(step, data)
+            // When the PAN check is connected it owns the PAN: one input, not two.
+            .filter((f) => !(f.key === 'pan' && step === 'credit' && config?.verification?.pan))
+            .map((f) => (
+              <JourneyField
+                key={f.key}
+                def={f}
+                value={data[f.key]}
+                error={errors[f.key]}
+                required={isRequired(f, data)}
+                onChange={(v) => change(f.key, v)}
+                onMic={micFor(f)}
+                listening={listeningField === f.key}
+              />
+            ))}
+        </>
       ) : (
         <>
           {app.status === 'offers_ready' ? (

@@ -39,6 +39,8 @@ class Check:
 
     ok: bool = False
     skipped: bool = False
+    #: The input was malformed, so nothing was called — the only failure the customer can fix.
+    invalid: bool = False
     reason: str = ""
     provider: str = "console"
     data: dict[str, Any] = field(default_factory=dict)
@@ -125,7 +127,7 @@ async def verify_pan(db: AsyncSession, pan: str, *, customer_id: str | None = No
     """
     pan = (pan or "").strip().upper()
     if not PAN_RE.match(pan):
-        return Check(ok=False, reason="PAN should look like ABCDE1234F")
+        return Check(ok=False, invalid=True, reason="PAN should look like ABCDE1234F")
     try:
         async with ix.guard(db, "pan", "verify", customer_id) as call:
             st = call.state
@@ -209,7 +211,7 @@ async def aadhaar_send_otp(db: AsyncSession, aadhaar: str, *, customer_id: str |
     """
     aadhaar = re.sub(r"\D", "", aadhaar or "")
     if not AADHAAR_RE.match(aadhaar):
-        return Check(ok=False, reason="Aadhaar should be 12 digits")
+        return Check(ok=False, invalid=True, reason="Aadhaar should be 12 digits")
     try:
         async with ix.guard(db, "aadhaar", "send_otp", customer_id) as call:
             st = call.state
@@ -386,3 +388,154 @@ async def verify_bank_account(db: AsyncSession, account: str, ifsc: str, *, name
     except Exception as e:
         log.warning("Bank account verification failed: %s", e)
         return _skip(f"bank check unavailable ({type(e).__name__})")
+
+
+# ---------------------------------------------------------------- what we keep
+#
+# Data minimisation, because these are the two most sensitive numbers a customer has:
+#
+# * **PAN** is kept, because a lender needs it — but encrypted with the same key as the
+#   integration credentials, with only the last four digits in clear for staff to recognise.
+# * **Aadhaar is never stored.** The number is used for the one eKYC call and dropped; only the
+#   last four digits and the name/date of birth the eKYC returned are kept. That is what UIDAI
+#   asks of anyone who is not a licensed KUA, and it is enough to prefill a form.
+#
+# Both live in `Customer.kyc`, one entry per check.
+
+DAILY_ATTEMPTS = 5  # per customer, per check: enough for typos, not enough to mine the API
+
+
+def _today() -> str:
+    return date.today().isoformat()
+
+
+def attempts_left(customer: Any, key: str) -> int:
+    entry = (customer.kyc or {}).get(key) or {}
+    used = entry.get("attempts", 0) if entry.get("attempts_on") == _today() else 0
+    return max(0, DAILY_ATTEMPTS - used)
+
+
+def _write(customer: Any, key: str, patch: dict[str, Any], *, count_attempt: bool) -> dict[str, Any]:
+    """Merge an entry into `Customer.kyc`. Reassigns the dict so SQLAlchemy sees the change."""
+    kyc = dict(customer.kyc or {})
+    entry = dict(kyc.get(key) or {})
+    if count_attempt:
+        same_day = entry.get("attempts_on") == _today()
+        entry["attempts"] = (entry.get("attempts", 0) if same_day else 0) + 1
+        entry["attempts_on"] = _today()
+    entry.update(patch)
+    kyc[key] = entry
+    customer.kyc = kyc
+    return entry
+
+
+def record_pan(customer: Any, pan: str, check: Check) -> dict[str, Any]:
+    """Store the outcome of a PAN check. An unverified PAN is still kept: the customer typed it,
+    a lender may still want it, and the badge says plainly that nobody checked it."""
+    pan = pan.strip().upper()
+    patch: dict[str, Any] = {
+        "last4": pan[-4:],
+        "enc": ix.encrypt_secrets({"pan": pan}),
+        "status": "verified" if check.verified else ("unchecked" if check.skipped else "failed"),
+        "provider": check.provider,
+        "reason": check.reason or None,
+        "at": datetime.now().isoformat(timespec="seconds"),
+    }
+    if check.verified:
+        patch |= {"name": check.data.get("name"), "dob": check.data.get("dob"),
+                  "verified_at": patch["at"]}
+    return _write(customer, "pan", patch, count_attempt=True)
+
+
+def read_pan(customer: Any) -> str | None:
+    """The full PAN, decrypted — only for sending to a lender or showing a staff member with
+    the `pii` permission. Everything else uses `last4`."""
+    entry = (customer.kyc or {}).get("pan") or {}
+    return ix.decrypt_secrets(entry.get("enc")).get("pan") if entry.get("enc") else None
+
+
+def record_aadhaar(customer: Any, aadhaar: str, check: Check) -> dict[str, Any]:
+    digits = re.sub(r"\D", "", aadhaar or "")
+    patch: dict[str, Any] = {
+        "last4": digits[-4:],
+        "status": "verified" if check.verified else ("unchecked" if check.skipped else "failed"),
+        "provider": check.provider,
+        "reason": check.reason or None,
+        "at": datetime.now().isoformat(timespec="seconds"),
+    }
+    if check.verified:
+        patch |= {k: check.data.get(k) for k in ("name", "dob", "gender", "pincode", "state")}
+        patch["verified_at"] = patch["at"]
+    return _write(customer, "aadhaar", patch, count_attempt=True)
+
+
+def record_bureau(customer: Any, check: Check) -> dict[str, Any]:
+    patch = {"status": "pulled" if check.ok else ("unchecked" if check.skipped else "failed"),
+             "provider": check.provider, "reason": check.reason or None, **check.data}
+    return _write(customer, "bureau", patch, count_attempt=False)
+
+
+def record_bank(customer: Any, account: str, ifsc: str, check: Check) -> dict[str, Any]:
+    digits = re.sub(r"\D", "", account or "")
+    patch = {"last4": digits[-4:], "ifsc": ifsc.upper(),
+             "status": "verified" if check.verified else ("unchecked" if check.skipped else "failed"),
+             "provider": check.provider, "name_at_bank": check.data.get("name_at_bank"),
+             "reason": check.reason or None, "at": datetime.now().isoformat(timespec="seconds")}
+    return _write(customer, "bank", patch, count_attempt=True)
+
+
+def prefill_from(entry: dict[str, Any]) -> dict[str, Any]:
+    """The application fields a verified record can fill in, so the customer types less."""
+    out: dict[str, Any] = {}
+    if entry.get("name"):
+        out["full_name"] = str(entry["name"]).title()
+    age = age_from_dob(entry.get("dob"))
+    if age and 18 <= age <= 75:
+        out["age"] = age
+    if entry.get("gender") in ("M", "F", "T"):
+        out["gender"] = {"M": "male", "F": "female", "T": "other"}[entry["gender"]]
+    if entry.get("pincode") and re.fullmatch(r"[1-9]\d{5}", str(entry["pincode"])):
+        out["pincode"] = str(entry["pincode"])
+    return out
+
+
+def kyc_view(customer: Any) -> dict[str, Any]:
+    """What the customer's own app is told: the badge, never the numbers or the vendor."""
+    kyc = customer.kyc or {}
+    out: dict[str, Any] = {}
+    for key in ("pan", "aadhaar", "bank"):
+        entry = kyc.get(key)
+        if not entry:
+            continue
+        out[key] = {"status": entry.get("status"), "last4": entry.get("last4"),
+                    "name": entry.get("name"), "verified_at": entry.get("verified_at"),
+                    "attempts_left": attempts_left(customer, key)}
+    bureau = kyc.get("bureau")
+    if bureau and bureau.get("score"):
+        out["bureau"] = {"status": bureau.get("status"), "band": bureau.get("band"),
+                         "pulled_at": bureau.get("pulled_at")}
+    return out
+
+
+def kyc_admin_view(customer: Any, *, pii: bool) -> dict[str, Any]:
+    """What staff see. Without the `pii` permission the numbers stay masked, as everywhere else."""
+    kyc = customer.kyc or {}
+    out: dict[str, Any] = {}
+    for key in ("pan", "aadhaar", "bank"):
+        entry = kyc.get(key)
+        if not entry:
+            continue
+        last4 = entry.get("last4") or ""
+        shown = {"pan": f"XXXXX{last4}", "aadhaar": f"XXXX XXXX {last4}",
+                 "bank": f"XXXXXX{last4}"}[key]
+        if pii and key == "pan":
+            shown = read_pan(customer) or shown
+        out[key] = {"status": entry.get("status"), "number": shown, "name": entry.get("name"),
+                    "dob": entry.get("dob") if pii else None, "provider": entry.get("provider"),
+                    "reason": entry.get("reason"), "verified_at": entry.get("verified_at"),
+                    "at": entry.get("at"), "ifsc": entry.get("ifsc"),
+                    "name_at_bank": entry.get("name_at_bank")}
+    if kyc.get("bureau"):
+        out["bureau"] = {k: v for k, v in kyc["bureau"].items() if k != "reason"} | {
+            "reason": kyc["bureau"].get("reason")}
+    return out

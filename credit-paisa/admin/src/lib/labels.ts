@@ -372,3 +372,44 @@ export const APP_EVENTS: Record<string, string> = {
   deletion_requested: 'Asked to delete their data',
 }
 export const appEvent = lookup(APP_EVENTS)
+
+
+/** Identity checks on the customer record (Admin > Customers > one customer). */
+export const KYC_LABELS: Record<string, string> = {
+  pan: 'PAN',
+  aadhaar: 'Aadhaar',
+  bank: 'Bank account',
+  bureau: 'Credit bureau',
+}
+
+export const KYC_STATUS: Record<string, string> = {
+  verified: 'Verified',
+  pulled: 'Pulled',
+  unchecked: 'Not checked',
+  failed: 'No match',
+}
+
+
+/** The steps a lender runs after it approves. Order matches the backend's KINDS. */
+export const LENDER_STEP_KINDS: { value: string; label: string; hint: string }[] = [
+  { value: 'kyc', label: 'KYC', hint: 'Aadhaar / PAN KYC link from the lender' },
+  { value: 'video_kyc', label: 'Video KYC', hint: 'V-KYC call booking or link' },
+  { value: 'documents', label: 'Documents', hint: 'Bank statement, salary slip, PDD upload' },
+  { value: 'selfie', label: 'Selfie / photo', hint: 'Live photo capture' },
+  { value: 'bank_verification', label: 'Bank account check', hint: 'Penny-drop or account verification' },
+  { value: 'nach', label: 'e-NACH', hint: 'Auto-debit mandate registration' },
+  { value: 'emandate', label: 'e-Mandate', hint: 'Where the lender treats this separately from NACH' },
+  { value: 'agreement', label: 'Loan agreement', hint: 'e-Sign / sanction letter' },
+  { value: 'reference', label: 'References', hint: 'Reference contact details' },
+  { value: 'physical_verification', label: 'Physical verification', hint: 'Field visit — usually no link, add instructions' },
+  { value: 'other', label: 'Something else', hint: 'Anything the lender asks for that is not listed' },
+]
+
+export const LENDER_STEP_STATUS: Record<string, Labelled> = {
+  pending: { label: 'Pending', tone: 'warn' },
+  opened: { label: 'Opened', tone: 'info' },
+  done: { label: 'Done', tone: 'good' },
+  not_needed: { label: 'Not needed', tone: 'neutral' },
+  expired: { label: 'Expired', tone: 'critical' },
+}
+export const lenderStepStatus = toneLookup(LENDER_STEP_STATUS)

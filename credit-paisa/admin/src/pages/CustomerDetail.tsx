@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Ban, Bot, FileText, Headset, Megaphone, ShieldCheck, Smartphone, Trash, UserCheck, UserRound } from 'lucide-react'
+import { BadgeCheck, Ban, Bot, FileText, Headset, Megaphone, ShieldCheck, Smartphone, Trash, UserCheck, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router'
 
@@ -8,7 +8,7 @@ import { Avatar, Badge, Button, Card, CardHeader, ErrorBanner, KeyValues, Loadin
 import { api, errorText } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { dateOnly, dateTime, inr, relTime } from '../lib/format'
-import { appStatus, channelLabel, consentLabel, convStatus, languageLabel, platformLabel, purposeLabel, stepLabel, ticketCategory, ticketStatus } from '../lib/labels'
+import { appStatus, channelLabel, consentLabel, convStatus, KYC_LABELS, KYC_STATUS, languageLabel, platformLabel, purposeLabel, stepLabel, ticketCategory, ticketStatus } from '../lib/labels'
 import { toast } from '../lib/toast'
 import type { Application, Conversation, Customer, Ticket } from '../lib/types'
 
@@ -61,6 +61,7 @@ export default function CustomerDetail() {
   const name = c.name || (c.is_guest ? 'Guest customer' : 'No name yet')
   const blocked = c.status === 'blocked'
   const consents = Object.entries(c.consents ?? {})
+  const kycRows = Object.entries(c.kyc ?? {})
   const acquisition = Object.entries(c.acquisition ?? {})
 
   return (
@@ -224,6 +225,42 @@ export default function CustomerDetail() {
               </ul>
             ) : (
               <p className="border-t border-line px-5 py-3 text-[13.5px] text-muted">No consents recorded yet.</p>
+            )}
+          </Card>
+
+          <Card>
+            <CardHeader
+              icon={BadgeCheck}
+              title="Identity checks"
+              subtitle="What the verification services came back with. Nothing here gates an application."
+            />
+            {kycRows.length ? (
+              <ul className="divide-y divide-line border-t border-line">
+                {kycRows.map(([key, v]) => (
+                  <li key={key} className="flex items-start justify-between gap-3 px-5 py-2.5">
+                    <span className="min-w-0">
+                      <span className="block text-[13.5px] font-medium">{KYC_LABELS[key] ?? key}</span>
+                      <span className="block text-[12px] text-muted">
+                        {key === 'bureau'
+                          ? [v.score ? `Score ${v.score}` : null, v.active_loans != null ? `${v.active_loans} live loans` : null, v.pulled_at ? dateTime(v.pulled_at) : null]
+                              .filter(Boolean)
+                              .join(' · ') || 'No figures returned'
+                          : [v.number, v.name, v.ifsc, v.provider && v.provider !== 'console' ? `via ${v.provider}` : null, v.verified_at ? dateTime(v.verified_at) : v.at ? dateTime(v.at) : null]
+                              .filter(Boolean)
+                              .join(' · ')}
+                      </span>
+                      {v.reason ? <span className="block text-[12px] text-muted italic">{v.reason}</span> : null}
+                    </span>
+                    <Badge tone={v.status === 'verified' || v.status === 'pulled' ? 'good' : v.status === 'failed' ? 'warn' : 'neutral'}>
+                      {KYC_STATUS[v.status] ?? v.status}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="border-t border-line px-5 py-3 text-[13.5px] text-muted">
+                Nothing checked yet. Connect PAN or Aadhaar in Integrations to fill customers' details in for them.
+              </p>
             )}
           </Card>
 

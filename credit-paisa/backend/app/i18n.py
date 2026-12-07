@@ -464,6 +464,99 @@ T: dict[str, dict[str, str]] = {
         "pa": "ਤੁਹਾਡੀ Credit Paisa ਬੇਨਤੀ {ref} 'ਤੇ ਨਵਾਂ ਅੱਪਡੇਟ ਹੈ। ਜਵਾਬ ਦੇਖਣ ਲਈ ਐਪ ਖੋਲ੍ਹੋ।",
         "or": "ଆପଣଙ୍କ Credit Paisa ଅନୁରୋଧ {ref} ରେ ନୂଆ ଅପଡେଟ୍ ଅଛି। ଉତ୍ତର ଦେଖିବାକୁ ଆପ୍ ଖୋଲନ୍ତୁ।",
     },
+    "lender_task": {
+        "en": "{lender} has moved your loan forward and needs this from you: {steps}. Finish it here: {link}",
+        "hi": "{lender} ने आपका लोन आगे बढ़ाया है और आपसे यह चाहिए: {steps}। यहाँ पूरा करें: {link}",
+        "bn": "{lender} আপনার লোন এগিয়ে নিয়েছে এবং আপনার কাছে এটি চায়: {steps}। এখানে শেষ করুন: {link}",
+        "mr": "{lender} ने तुमचे कर्ज पुढे नेले आहे आणि तुमच्याकडून हे हवे आहे: {steps}. इथे पूर्ण करा: {link}",
+        "te": "{lender} మీ లోన్‌ను ముందుకు తీసుకెళ్లింది, మీ నుండి ఇది కావాలి: {steps}. ఇక్కడ పూర్తి చేయండి: {link}",
+        "ta": "{lender} உங்கள் கடனை முன்னெடுத்துள்ளது, உங்களிடம் இது தேவை: {steps}. இங்கே முடிக்கவும்: {link}",
+        "gu": "{lender} એ તમારી લોન આગળ વધારી છે અને તમારી પાસેથી આ જોઈએ છે: {steps}. અહીં પૂર્ણ કરો: {link}",
+        "kn": "{lender} ನಿಮ್ಮ ಸಾಲವನ್ನು ಮುಂದುವರಿಸಿದೆ ಮತ್ತು ನಿಮ್ಮಿಂದ ಇದು ಬೇಕು: {steps}. ಇಲ್ಲಿ ಪೂರ್ಣಗೊಳಿಸಿ: {link}",
+        "ml": "{lender} നിങ്ങളുടെ വായ്പ മുന്നോട്ട് കൊണ്ടുപോയി, നിങ്ങളിൽ നിന്ന് ഇത് വേണം: {steps}. ഇവിടെ പൂർത്തിയാക്കൂ: {link}",
+        "pa": "{lender} ਨੇ ਤੁਹਾਡਾ ਲੋਨ ਅੱਗੇ ਵਧਾਇਆ ਹੈ ਅਤੇ ਤੁਹਾਡੇ ਤੋਂ ਇਹ ਚਾਹੀਦਾ ਹੈ: {steps}। ਇੱਥੇ ਪੂਰਾ ਕਰੋ: {link}",
+        "or": "{lender} ଆପଣଙ୍କ ଋଣକୁ ଆଗକୁ ବଢ଼ାଇଛି ଏବଂ ଆପଣଙ୍କଠାରୁ ଏହା ଦରକାର: {steps}। ଏଠାରେ ସମ୍ପୂର୍ଣ୍ଣ କରନ୍ତୁ: {link}",
+    },
+    "lender_task_reminder": {
+        "en": "Reminder: {lender} is still waiting for {steps} on your loan. Finish it here: {link}",
+        "hi": "याद दिलाना: {lender} अब भी आपके लोन के लिए {steps} का इंतज़ार कर रहा है। यहाँ पूरा करें: {link}",
+        "bn": "মনে করিয়ে দিচ্ছি: {lender} এখনও আপনার লোনের জন্য {steps}-এর অপেক্ষায়। এখানে শেষ করুন: {link}",
+        "mr": "आठवण: {lender} अजूनही तुमच्या कर्जासाठी {steps} ची वाट पाहत आहे. इथे पूर्ण करा: {link}",
+        "te": "గుర్తుచేస్తున్నాం: {lender} ఇంకా మీ లోన్ కోసం {steps} కోసం ఎదురుచూస్తోంది. ఇక్కడ పూర్తి చేయండి: {link}",
+        "ta": "நினைவூட்டல்: {lender} இன்னும் உங்கள் கடனுக்கான {steps} காத்திருக்கிறது. இங்கே முடிக்கவும்: {link}",
+        "gu": "યાદ અપાવીએ: {lender} હજુ તમારી લોન માટે {steps} ની રાહ જુએ છે. અહીં પૂર્ણ કરો: {link}",
+        "kn": "ಜ್ಞಾಪನೆ: {lender} ಇನ್ನೂ ನಿಮ್ಮ ಸಾಲಕ್ಕಾಗಿ {steps} ಗಾಗಿ ಕಾಯುತ್ತಿದೆ. ಇಲ್ಲಿ ಪೂರ್ಣಗೊಳಿಸಿ: {link}",
+        "ml": "ഓർമ്മപ്പെടുത്തൽ: {lender} ഇപ്പോഴും നിങ്ങളുടെ വായ്പയ്ക്കായി {steps} കാത്തിരിക്കുന്നു. ഇവിടെ പൂർത്തിയാക്കൂ: {link}",
+        "pa": "ਯਾਦ-ਦਹਾਨੀ: {lender} ਹਾਲੇ ਵੀ ਤੁਹਾਡੇ ਲੋਨ ਲਈ {steps} ਦੀ ਉਡੀਕ ਕਰ ਰਿਹਾ ਹੈ। ਇੱਥੇ ਪੂਰਾ ਕਰੋ: {link}",
+        "or": "ସ୍ମାରକ: {lender} ଏବେ ବି ଆପଣଙ୍କ ଋଣ ପାଇଁ {steps} ଅପେକ୍ଷାରେ ଅଛି। ଏଠାରେ ସମ୍ପୂର୍ଣ୍ଣ କରନ୍ତୁ: {link}",
+    },
+}
+
+# Customer-facing names for the post-approval steps a lender asks for. Acronyms the
+# whole market uses (KYC, NACH, e-Mandate) stay in Latin script in every language,
+# because that is how people hear them from the lender itself.
+TASK_LABELS: dict[str, dict[str, str]] = {
+    "kyc": {
+        "en": "Complete KYC", "hi": "KYC पूरा करें", "bn": "KYC সম্পূর্ণ করুন", "mr": "KYC पूर्ण करा",
+        "te": "KYC పూర్తి చేయండి", "ta": "KYC முடிக்கவும்", "gu": "KYC પૂર્ણ કરો", "kn": "KYC ಪೂರ್ಣಗೊಳಿಸಿ",
+        "ml": "KYC പൂർത്തിയാക്കുക", "pa": "KYC ਪੂਰਾ ਕਰੋ", "or": "KYC ସମ୍ପୂର୍ଣ୍ଣ କରନ୍ତୁ",
+    },
+    "video_kyc": {
+        "en": "Video KYC", "hi": "वीडियो KYC", "bn": "ভিডিও KYC", "mr": "व्हिडिओ KYC",
+        "te": "వీడియో KYC", "ta": "வீடியோ KYC", "gu": "વિડિયો KYC", "kn": "ವಿಡಿಯೋ KYC",
+        "ml": "വീഡിയോ KYC", "pa": "ਵੀਡੀਓ KYC", "or": "ଭିଡିଓ KYC",
+    },
+    "bank_verification": {
+        "en": "Bank account check", "hi": "बैंक खाता जाँच", "bn": "ব্যাঙ্ক অ্যাকাউন্ট যাচাই",
+        "mr": "बँक खाते तपासणी", "te": "బ్యాంక్ ఖాతా తనిఖీ", "ta": "வங்கிக் கணக்கு சரிபார்ப்பு",
+        "gu": "બેંક ખાતાની ચકાસણી", "kn": "ಬ್ಯಾಂಕ್ ಖಾತೆ ಪರಿಶೀಲನೆ", "ml": "ബാങ്ക് അക്കൗണ്ട് പരിശോധന",
+        "pa": "ਬੈਂਕ ਖਾਤਾ ਜਾਂਚ", "or": "ବ୍ୟାଙ୍କ ଖାତା ଯାଞ୍ଚ",
+    },
+    "nach": {
+        "en": "e-NACH auto-debit setup", "hi": "e-NACH ऑटो-डेबिट सेटअप", "bn": "e-NACH অটো-ডেবিট সেটআপ",
+        "mr": "e-NACH ऑटो-डेबिट सेटअप", "te": "e-NACH ఆటో-డెబిట్ సెటప్", "ta": "e-NACH ஆட்டோ-டெபிட் அமைப்பு",
+        "gu": "e-NACH ઓટો-ડેબિટ સેટઅપ", "kn": "e-NACH ಆಟೋ-ಡೆಬಿಟ್ ಸೆಟಪ್", "ml": "e-NACH ഓട്ടോ-ഡെബിറ്റ് സെറ്റപ്പ്",
+        "pa": "e-NACH ਆਟੋ-ਡੈਬਿਟ ਸੈਟਅੱਪ", "or": "e-NACH ଅଟୋ-ଡେବିଟ ସେଟଅପ",
+    },
+    "emandate": {
+        "en": "e-Mandate", "hi": "e-Mandate", "bn": "e-Mandate", "mr": "e-Mandate", "te": "e-Mandate",
+        "ta": "e-Mandate", "gu": "e-Mandate", "kn": "e-Mandate", "ml": "e-Mandate", "pa": "e-Mandate",
+        "or": "e-Mandate",
+    },
+    "agreement": {
+        "en": "Sign the loan agreement", "hi": "लोन एग्रीमेंट साइन करें", "bn": "লোন চুক্তি সই করুন",
+        "mr": "कर्ज करारावर सही करा", "te": "లోన్ ఒప్పందంపై సంతకం చేయండి", "ta": "கடன் ஒப்பந்தத்தில் கையொப்பமிடுங்கள்",
+        "gu": "લોન કરાર પર સહી કરો", "kn": "ಸಾಲದ ಒಪ್ಪಂದಕ್ಕೆ ಸಹಿ ಮಾಡಿ", "ml": "വായ്പാ കരാറിൽ ഒപ്പിടുക",
+        "pa": "ਲੋਨ ਸਮਝੌਤੇ 'ਤੇ ਦਸਤਖਤ ਕਰੋ", "or": "ଋଣ ଚୁକ୍ତିନାମାରେ ସହି କରନ୍ତୁ",
+    },
+    "physical_verification": {
+        "en": "Address verification visit", "hi": "पता सत्यापन विज़िट", "bn": "ঠিকানা যাচাই ভিজিট",
+        "mr": "पत्ता पडताळणी भेट", "te": "చిరునామా ధృవీకరణ సందర్శన", "ta": "முகவரி சரிபார்ப்பு வருகை",
+        "gu": "સરનામાં ચકાસણી મુલાકાત", "kn": "ವಿಳಾಸ ಪರಿಶೀಲನೆ ಭೇಟಿ", "ml": "വിലാസ പരിശോധന സന്ദർശനം",
+        "pa": "ਪਤਾ ਤਸਦੀਕ ਮੁਲਾਕਾਤ", "or": "ଠିକଣା ଯାଞ୍ଚ ପରିଦର୍ଶନ",
+    },
+    "documents": {
+        "en": "Upload documents", "hi": "दस्तावेज़ अपलोड करें", "bn": "নথি আপলোড করুন",
+        "mr": "कागदपत्रे अपलोड करा", "te": "పత్రాలు అప్‌లోడ్ చేయండి", "ta": "ஆவணங்களைப் பதிவேற்றவும்",
+        "gu": "દસ્તાવેજો અપલોડ કરો", "kn": "ದಾಖಲೆಗಳನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ", "ml": "രേഖകൾ അപ്‌ലോഡ് ചെയ്യുക",
+        "pa": "ਦਸਤਾਵੇਜ਼ ਅੱਪਲੋਡ ਕਰੋ", "or": "ଡକ୍ୟୁମେଣ୍ଟ ଅପଲୋଡ କରନ୍ତୁ",
+    },
+    "selfie": {
+        "en": "Selfie photo", "hi": "सेल्फ़ी फ़ोटो", "bn": "সেলফি ছবি", "mr": "सेल्फी फोटो",
+        "te": "సెల్ఫీ ఫోటో", "ta": "செல்ஃபி புகைப்படம்", "gu": "સેલ્ફી ફોટો", "kn": "ಸೆಲ್ಫಿ ಫೋಟೋ",
+        "ml": "സെൽഫി ഫോട്ടോ", "pa": "ਸੈਲਫ਼ੀ ਫੋਟੋ", "or": "ସେଲଫି ଫଟୋ",
+    },
+    "reference": {
+        "en": "Reference details", "hi": "रेफ़रेंस की जानकारी", "bn": "রেফারেন্সের তথ্য",
+        "mr": "संदर्भ माहिती", "te": "రిఫరెన్స్ వివరాలు", "ta": "குறிப்பு விவரங்கள்",
+        "gu": "સંદર્ભ વિગતો", "kn": "ರೆಫರೆನ್ಸ್ ವಿವರಗಳು", "ml": "റഫറൻസ് വിവരങ്ങൾ",
+        "pa": "ਰੈਫਰੈਂਸ ਵੇਰਵੇ", "or": "ରେଫରେନ୍ସ ବିବରଣୀ",
+    },
+    "other": {
+        "en": "One more step", "hi": "एक और स्टेप", "bn": "আরও একটি ধাপ", "mr": "आणखी एक पायरी",
+        "te": "మరో దశ", "ta": "மேலும் ஒரு படி", "gu": "વધુ એક પગલું", "kn": "ಇನ್ನೊಂದು ಹಂತ",
+        "ml": "ഒരു ഘട്ടം കൂടി", "pa": "ਇੱਕ ਹੋਰ ਕਦਮ", "or": "ଆଉ ଗୋଟିଏ ପଦକ୍ଷେପ",
+    },
 }
 
 EMAIL_SUBJECTS = {
@@ -473,7 +566,15 @@ EMAIL_SUBJECTS = {
     "resume_3": "Last reminder: complete your loan application",
     "offers_ready": "Your loan offers are ready",
     "ticket_update": "Update on your Credit Paisa request",
+    "lender_task": "Your lender needs one more step",
+    "lender_task_reminder": "Still pending with your lender",
 }
+
+
+def task_label(kind: str, lang: str | None) -> str:
+    """Customer-facing name of a post-approval step, in the customer's language."""
+    entry = TASK_LABELS.get(kind) or TASK_LABELS["other"]
+    return entry.get(lang_or_default(lang)) or entry["en"]
 
 
 def lang_or_default(lang: str | None) -> str:

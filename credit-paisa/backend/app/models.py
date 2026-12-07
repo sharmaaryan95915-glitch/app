@@ -44,6 +44,11 @@ class Customer(TimestampMixin, Base):
     # {"processing": {"granted": true, "at": "...", "version": "2026-12"}, "marketing": {...}, ...}
     consents: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
     acquisition: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)  # utm_* of install
+    # What the verification services came back with. One key per check (pan, aadhaar, bureau,
+    # bank), each {"status", "verified_at", "provider", ...}. The PAN itself is stored encrypted
+    # inside its entry and only its last four digits in clear; the Aadhaar number is never
+    # stored at all, only its last four. See services/kyc.py.
+    kyc: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
     last_seen_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     deletion_requested_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
@@ -233,6 +238,44 @@ class LenderClick(Base):
     status_updated_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
     lender: Mapped[Lender] = relationship()
+
+
+class LenderTask(Base):
+    """One step the lender asks the customer to finish after it approves — KYC, video KYC,
+    e-NACH, the loan agreement, a physical visit.
+
+    Most lenders in this segment have no partner API for these: they email the links to the
+    ops team or show them in a partner portal. So the normal path is that ops pastes the link
+    into the lead in Admin, and the customer sees it in the app and gets a message. A lender
+    that does have an API pushes the same rows through /api/v1/postback — identical rows,
+    different source. Nothing downstream cares which it was.
+    """
+
+    __tablename__ = "lender_tasks"
+    __table_args__ = (Index("ix_lender_task_customer_status", "customer_id", "status"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    click_id: Mapped[str] = mapped_column(ForeignKey("lender_clicks.id"), index=True)
+    application_id: Mapped[str] = mapped_column(String(36), index=True)
+    customer_id: Mapped[str] = mapped_column(String(36), index=True)
+    lender_id: Mapped[str] = mapped_column(String(36), index=True)
+    # See services/lender_tasks.py KINDS for the list and the customer-facing wording.
+    kind: Mapped[str] = mapped_column(String(28), index=True)
+    label: Mapped[str | None] = mapped_column(String(120))  # overrides the standard name
+    url: Mapped[str | None] = mapped_column(String(1200))
+    instructions: Mapped[str | None] = mapped_column(String(600))
+    # pending -> opened -> done | not_needed | expired
+    status: Mapped[str] = mapped_column(String(12), default="pending", index=True)
+    source: Mapped[str] = mapped_column(String(10), default="staff")  # staff | postback
+    due_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    created_by: Mapped[str | None] = mapped_column(String(120))
+    opened_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    notified_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    reminders: Mapped[int] = mapped_column(Integer, default=0)
+    last_reminder_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
 
 
 # ---------------------------------------------------------------- AI conversations

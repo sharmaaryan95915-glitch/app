@@ -6,10 +6,12 @@ import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { Emblem } from '@/components/Logo';
 import { Banner, Button, Card, Icon, IconButton, ProgressBar, Row, Screen, SectionTitle, tap, Txt } from '@/components/ui';
 import { LANGUAGES, optionLabel, useLang, useT } from '@/i18n';
+import { api } from '@/lib/api';
 import { inr } from '@/lib/format';
 import { FIELD_BY_KEY, OPTION_ICONS, PURPOSE_TINT } from '@/lib/journey';
 import { useApp } from '@/lib/store';
 import { colors, fonts, radius } from '@/lib/theme';
+import type { LenderStep } from '@/lib/types';
 
 const PURPOSES = FIELD_BY_KEY.loan_purpose.options ?? [];
 
@@ -25,16 +27,31 @@ export default function Home() {
   const config = useApp((s) => s.config);
   const active = useApp((s) => s.activeApp);
   const [refreshing, setRefreshing] = useState(false);
+  // Steps a lender is waiting for after it approved — KYC, e-NACH, the agreement.
+  const [steps, setSteps] = useState<LenderStep[]>([]);
+
+  const loadSteps = useCallback(async () => {
+    if (!customer) {
+      setSteps([]);
+      return;
+    }
+    try {
+      setSteps((await api.lenderSteps()).steps);
+    } catch {
+      setSteps([]);
+    }
+  }, [customer]);
 
   useFocusEffect(
     useCallback(() => {
       void useApp.getState().refreshActiveApp();
-    }, []),
+      void loadSteps();
+    }, [loadSteps]),
   );
 
   const refresh = async () => {
     setRefreshing(true);
-    await Promise.all([useApp.getState().refreshActiveApp(), useApp.getState().loadConfig()]);
+    await Promise.all([useApp.getState().refreshActiveApp(), useApp.getState().loadConfig(), loadSteps()]);
     setRefreshing(false);
   };
 
@@ -169,6 +186,26 @@ export default function Home() {
           </Card>
         ) : null}
 
+        {steps.length ? (
+          <Card
+            style={styles.steps}
+            onPress={() => router.push(steps[0].application_id ? `/application/${steps[0].application_id}` : '/loans')}
+          >
+            <Row gap={12}>
+              <View style={styles.stepsIcon}>
+                <Icon name="clipboard-check-outline" size={26} color="#fff" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Txt v="h3" color={colors.accentDark}>
+                  {t(steps.length === 1 ? 'home.steps_one' : 'home.steps_many', { n: steps.length })}
+                </Txt>
+                <Txt v="caption">{t('home.steps_sub')}</Txt>
+              </View>
+              <Icon name="chevron-right" color={colors.accentDark} />
+            </Row>
+          </Card>
+        ) : null}
+
         {offersReady ? (
           <Card style={[styles.offers]} onPress={() => router.push(`/offers/${active.id}`)}>
             <Row gap={12}>
@@ -298,6 +335,8 @@ const styles = StyleSheet.create({
   langPill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.16)' },
   guest: { marginTop: 16, backgroundColor: colors.accentSoft },
   offers: { marginTop: 16, backgroundColor: colors.greenSoft, borderWidth: 1.5, borderColor: '#BCE0B4' },
+  steps: { marginTop: 16, backgroundColor: colors.accentSoft, borderWidth: 1.5, borderColor: '#FFD2B8' },
+  stepsIcon: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   offersIcon: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
   cat: { width: '25%', alignItems: 'center', gap: 6, paddingHorizontal: 2 },

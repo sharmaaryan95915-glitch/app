@@ -15,10 +15,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..config import settings
 from ..db import get_db, utcnow
-from ..models import Application, Customer, Lender, Notification
+from ..models import Application, Customer, Lender, LenderTask, Notification
 from ..schemas import ResumeIn
 from ..security import create_token, mask_email, mask_phone
 from ..serializers import application_self, customer_self
+from ..services import lender_tasks as lt
 from ..services.common import all_settings, log_event
 
 router = APIRouter(tags=["pages"])
@@ -122,6 +123,47 @@ async def resume_exchange(token: str, body: ResumeIn, db: DB) -> dict:
 
 
 # ---------------------------------------------------------------- legal
+@router.get("/t/{task_id}", response_class=HTMLResponse, include_in_schema=False)
+async def lender_step_landing(task_id: str, db: DB) -> HTMLResponse:
+    """Behind every journey link we send. It records the tap, then hands over to the lender.
+
+    A page rather than a bare redirect on purpose: the customer is about to leave Credit
+    Paisa for a lender's own site, and should be told whose site it is before they go.
+    """
+    task = await db.get(LenderTask, task_id)
+    if task is None:
+        return page("Link not found", '<div class="card"><h1>This link is not valid</h1>'
+                    '<p>Open the Credit Paisa app to see what is pending on your loan.</p>'
+                    f'<a class="btn primary" href="{escape(settings.play_store_url)}">Get the app</a></div>')
+    customer = await db.get(Customer, task.customer_id)
+    lender = await db.get(Lender, task.lender_id)
+    name = lt.title(task, customer.language if customer else "en")
+    lender_name = lender.name if lender else "your lender"
+    if task.status in lt.DONE_STATUSES:
+        return page(name, f'<div class="card"><h1>Already done</h1><p>{escape(name)} with '
+                    f'{escape(lender_name)} is complete. Nothing is pending on this step.</p></div>')
+    if task.status == "pending":
+        task.status = "opened"
+        task.opened_at = utcnow()
+        app = await db.get(Application, task.application_id)
+        if app is not None:
+            await log_event(db, app, "lender_step_opened", step="offers",
+                            payload={"kind": task.kind, "click_id": task.click_id})
+        await db.commit()
+    action = (f'<a class="btn primary" href="{escape(task.url)}" rel="noopener">Continue on '
+              f'{escape(lender_name)}</a>' if task.url else "")
+    note = (f'<p class="muted">{escape(task.instructions)}</p>' if task.instructions else
+            '<p class="muted">Credit Paisa only passes you to the lender. The lender runs this step '
+            'and holds whatever you submit there.</p>')
+    body = (
+        f'<div class="card"><h1>{escape(name)}</h1>'
+        f'<div class="muted">Asked for by {escape(lender_name)} to move your loan forward.</div>'
+        f'{action}{note}'
+        f'<a class="btn ghost" href="{escape(settings.play_store_url)}">See all pending steps in the app</a></div>'
+    )
+    return page(name, body)
+
+
 @router.get("/legal/partners", response_class=HTMLResponse, include_in_schema=False)
 async def partners_page(db: DB) -> HTMLResponse:
     lenders = (await db.execute(select(Lender).where(Lender.is_active.is_(True)).order_by(Lender.name))).scalars().all()
