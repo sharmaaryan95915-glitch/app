@@ -20,6 +20,7 @@ from .db import SessionLocal, create_all
 from .routers import applications, assistant, auth, kyc, pages, public
 from .routers.admin import core as admin_core
 from .routers.admin import integrations as admin_integrations
+from .routers.admin import leads as admin_leads
 from .routers.admin import lenders as admin_lenders
 from .routers.admin import ops as admin_ops
 from .seed import seed_if_empty
@@ -85,7 +86,8 @@ async def validation_error(_: Request, exc: RequestValidationError) -> JSONRespo
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 
 for r in (public.router, auth.router, applications.router, assistant.router, kyc.router, pages.router,
-          admin_core.router, admin_ops.router, admin_lenders.router, admin_integrations.router):
+          admin_core.router, admin_ops.router, admin_lenders.router, admin_integrations.router,
+          admin_leads.router):
     app.include_router(r)
 
 

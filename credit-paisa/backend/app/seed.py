@@ -39,6 +39,7 @@ from .models import (
     new_id,
 )
 from .security import hash_password
+from .services import leads as lead_engine
 from .services.common import new_application_ref, new_resume_token, new_ticket_ref
 from .services.journey import apply_updates, compute_progress
 from .services.matching import denormalize, generate_offers
@@ -47,13 +48,19 @@ log = logging.getLogger("creditpaisa.seed")
 
 DEMO_PASSWORD = "Demo@12345"
 EXPIRE_DAYS = 30
+# name, email, role, languages they can hold a call in (empty = any)
 DEMO_STAFF = [
-    ("Aarti Sharma (Demo)", "admin@creditpaisa.example", "super_admin"),
-    ("Rohit Verma (Demo)", "ops@creditpaisa.example", "ops_manager"),
-    ("Neha Gupta (Demo)", "lenders@creditpaisa.example", "lender_manager"),
-    ("Imran Khan (Demo)", "support@creditpaisa.example", "support_agent"),
-    ("Priya Nair (Demo)", "support2@creditpaisa.example", "support_agent"),
-    ("Vikas Rao (Demo)", "analyst@creditpaisa.example", "analyst"),
+    ("Aarti Sharma (Demo)", "admin@creditpaisa.example", "super_admin", []),
+    ("Rohit Verma (Demo)", "ops@creditpaisa.example", "ops_manager", []),
+    ("Neha Gupta (Demo)", "lenders@creditpaisa.example", "lender_manager", []),
+    ("Imran Khan (Demo)", "support@creditpaisa.example", "support_agent", []),
+    ("Priya Nair (Demo)", "support2@creditpaisa.example", "support_agent", []),
+    ("Vikas Rao (Demo)", "analyst@creditpaisa.example", "analyst", []),
+    # The in-house tele-sales desk.
+    ("Kavita Yadav (Demo)", "tele1@creditpaisa.example", "telecaller", ["hi", "en"]),
+    ("Suresh Patil (Demo)", "tele2@creditpaisa.example", "telecaller", ["mr", "hi", "en"]),
+    ("Lakshmi Iyer (Demo)", "tele3@creditpaisa.example", "telecaller", ["ta", "te", "en"]),
+    ("Arjun Das (Demo)", "tele4@creditpaisa.example", "telecaller", ["bn", "or", "hi"]),
 ]
 
 
@@ -257,6 +264,8 @@ async def seed_if_empty(db: AsyncSession) -> bool:
         await seed_lenders(db)
         await db.flush()
         await seed_activity(db)
+        await db.flush()
+        await seed_leads(db)
     await db.commit()
     log.warning("Seeded demo data. Demo staff login: admin@creditpaisa.example / %s (change it!)", DEMO_PASSWORD)
     return True
@@ -264,8 +273,51 @@ async def seed_if_empty(db: AsyncSession) -> bool:
 
 async def seed_staff(db: AsyncSession) -> None:
     pw = hash_password(DEMO_PASSWORD)
-    for name, email, role in DEMO_STAFF:
-        db.add(StaffUser(name=name, email=email, password_hash=pw, role=role))
+    for name, email, role, languages in DEMO_STAFF:
+        db.add(StaffUser(name=name, email=email, password_hash=pw, role=role, languages=languages,
+                         # The demo desk is on shift so the queue has something in it.
+                         availability="available" if role == "telecaller" else "offline"))
+
+
+async def seed_leads(db: AsyncSession) -> None:
+    """Run the real engine over the demo drop-offs, so the tele-sales queue has work in it
+    and the demo shows the same assignment rules production would apply."""
+    rng = random.Random(7)
+    now = utcnow()
+    rows = (await db.execute(
+        select(Application, Customer).join(Customer, Customer.id == Application.customer_id).where(
+            Customer.phone.is_not(None), Customer.phone_verified.is_(True),
+            Application.status.in_(("draft", "in_progress", "offers_ready", "no_offers")),
+            Application.progress_pct >= lead_engine.BANDS[0],
+        )
+    )).all()
+    raised = []
+    for app, cust in rows:
+        source = "offers_idle" if app.status == "offers_ready" else "dropoff"
+        lead = await lead_engine.raise_for_application(db, app, cust, source=source,
+                                                       now=app.last_activity_at + timedelta(minutes=45))
+        if lead is not None:
+            raised.append(lead)
+    await db.flush()
+    await lead_engine.run_assignment(db, now)
+    await db.flush()
+    # Give some of them a history, so the board is not a wall of untouched rows.
+    staff = {s.id: s for s in (await db.execute(select(StaffUser))).scalars().all()}
+    for lead in raised:
+        if lead.assigned_staff_id is None or rng.random() > 0.55:
+            continue
+        agent = staff[lead.assigned_staff_id]
+        outcome = rng.choices(
+            ["no_answer", "call_back", "interested", "not_interested", "converted", "busy"],
+            weights=[26, 18, 18, 14, 14, 10])[0]
+        callback = now + timedelta(hours=rng.randint(1, 48)) if outcome == "call_back" else None
+        await lead_engine.record_call(
+            db, lead, agent, disposition=outcome, callback_at=callback,
+            notes=rng.choice(["Will complete tonight after shop closes.", "Asked about the interest rate.",
+                              "Wants a bigger amount than he is eligible for.", "Phone with family member.",
+                              "Says he already took a loan last month.", None]),
+            duration_seconds=rng.randint(20, 320) if outcome not in ("no_answer", "busy") else rng.randint(3, 20),
+            now=now - timedelta(hours=rng.randint(1, 20)))
 
 
 async def seed_lenders(db: AsyncSession) -> None:

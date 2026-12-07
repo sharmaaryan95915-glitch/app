@@ -26,6 +26,7 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         "dashboard", "applications", "applications:write", "customers", "customers:write", "pii",
         "dropoffs", "nudges", "lenders", "tickets", "tickets:write", "conversations",
         "conversations:write", "notifications", "exports", "audit", "integrations",
+        "leads", "leads:work", "leads:assign",
     },
     "lender_manager": {"dashboard", "lenders", "lenders:write", "applications", "exports"},
     "support_agent": {
@@ -33,6 +34,11 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         "conversations:write", "dropoffs", "nudges",
     },
     "analyst": {"dashboard", "applications", "customers", "dropoffs", "lenders", "exports"},
+    # Tele-sales. Sees the leads assigned to them and the customer's phone number, and nothing
+    # that would let them change an application or a lender.
+    "telecaller": {
+        "dashboard", "leads", "leads:work", "pii", "applications", "customers", "nudges",
+    },
 }
 ROLES = list(ROLE_PERMISSIONS)
 

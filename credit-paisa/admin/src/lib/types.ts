@@ -10,6 +10,11 @@ export interface Staff {
   is_active: boolean
   last_login_at: string | null
   created_at: string | null
+  availability: string
+  languages: string[]
+  daily_lead_cap: number
+  max_uncontacted: number
+  works_leads: boolean
 }
 
 export interface Session {
@@ -393,4 +398,75 @@ export interface Settings {
   nudges: NudgeSettings
   ai: { enabled: boolean }
   banner: { enabled: boolean; text: string }
+}
+
+
+// ---------------------------------------------------------------- tele-sales leads
+export interface Lead {
+  id: string
+  application_id: string
+  customer_id: string
+  ref_no: string | null
+  name: string | null
+  phone: string | null
+  source: string
+  band: number
+  status: string
+  priority: 'hot' | 'warm' | 'cold'
+  assigned_staff_id: string | null
+  assigned_to: string | null
+  assigned_at: string | null
+  attempts: number
+  disposition: string | null
+  callback_at: string | null
+  language: string
+  city: string | null
+  state: string | null
+  loan_amount: number | null
+  progress_pct: number
+  app_status: string | null
+  notes: string | null
+  first_contact_at: string | null
+  last_contact_at: string | null
+  created_at: string | null
+  closed_at: string | null
+}
+
+export interface LeadActivity {
+  id: string
+  type: string
+  staff_name: string | null
+  disposition: string | null
+  notes: string | null
+  duration_seconds: number | null
+  created_at: string | null
+}
+
+export interface LeadQueue {
+  availability: string
+  now: Lead[]
+  later: Lead[]
+  today: { called: number; converted: number; in_queue: number; uncontacted: number }
+  caps: { daily_lead_cap: number; max_uncontacted: number }
+  dispositions: { value: string; label: string; needs_time: boolean }[]
+}
+
+export interface LeadBoard {
+  agents: {
+    id: string
+    name: string
+    email: string
+    availability: string
+    languages: string[]
+    daily_lead_cap: number
+    max_uncontacted: number
+    assigned_today: number
+    uncontacted: number
+    open: number
+    called_today: number
+    at_daily_cap: boolean
+    at_uncontacted_cap: boolean
+  }[]
+  queue: { unassigned: number; assigned: number; contacted: number; callback: number }
+  today: { converted: number; called: number; handed_out: number }
 }

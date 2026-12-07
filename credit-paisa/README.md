@@ -17,8 +17,12 @@ lenders they actually qualify for.
 - **Criteria-based matching**: each lender's own rules decide who sees them, and offers are ranked by **cost to the
   customer**, never by what a lender pays us
 - **Resume links and reminders** for anyone who stops part-way — the link opens on the exact question they left
-- **An admin console** for the Credit Paisa team: who is stuck, who needs a person, complaints and their response
-  times, lenders and their links, downloads, staff roles, audit log and settings
+- **Lender-by-lender tracking** after the hand-off: KYC, video KYC, NACH, e-mandate, agreement and physical
+  verification, each with its own link, one message listing everything that is pending
+- **A tele-sales desk** that raises a lead the moment a signed-in customer stops, and hands it to an executive by
+  availability, language and how much each person is already holding
+- **An admin console** for the Credit Paisa team: who is stuck, who needs a person, the call queue, complaints and
+  their response times, lenders and their links, downloads, staff roles, audit log and settings
 
 ## The three pieces
 

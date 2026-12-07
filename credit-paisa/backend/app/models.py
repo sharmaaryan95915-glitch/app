@@ -373,6 +373,65 @@ class Notification(Base):
     clicked_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
+# ---------------------------------------------------------------- tele-sales leads
+class Lead(Base):
+    """A customer who stopped part-way and is worth a phone call.
+
+    Created automatically when someone who signed in with OTP abandons the journey at one of
+    the progress bands, and assigned to a tele-calling executive by availability, language and
+    how much work they are already holding. See services/leads.py.
+    """
+
+    __tablename__ = "leads"
+    __table_args__ = (
+        Index("ix_lead_queue", "status", "priority", "created_at"),
+        Index("ix_lead_owner", "assigned_staff_id", "status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    application_id: Mapped[str] = mapped_column(ForeignKey("applications.id"), index=True)
+    customer_id: Mapped[str] = mapped_column(String(36), index=True)
+    # dropoff | offers_idle | no_offers | lender_stuck | manual
+    source: Mapped[str] = mapped_column(String(16), default="dropoff", index=True)
+    band: Mapped[int] = mapped_column(Integer, default=0)  # the progress band that raised it
+    # new -> assigned -> contacted -> callback -> converted | lost | closed
+    status: Mapped[str] = mapped_column(String(12), default="new", index=True)
+    priority: Mapped[str] = mapped_column(String(8), default="warm", index=True)  # hot | warm | cold
+    assigned_staff_id: Mapped[str | None] = mapped_column(String(36), index=True)
+    assigned_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    first_contact_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    last_contact_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    disposition: Mapped[str | None] = mapped_column(String(24), index=True)
+    callback_at: Mapped[datetime | None] = mapped_column(UTCDateTime, index=True)
+    # Denormalised so the queue list and the routing rules need one query, not four.
+    language: Mapped[str] = mapped_column(String(8), default="hi", index=True)
+    city: Mapped[str | None] = mapped_column(String(80))
+    state: Mapped[str | None] = mapped_column(String(80))
+    loan_amount: Mapped[int | None] = mapped_column(Integer)
+    progress_pct: Mapped[int] = mapped_column(Integer, default=0)
+    notes: Mapped[str | None] = mapped_column(Text)
+    closed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+
+
+class LeadActivity(Base):
+    """Every call, note and status change on a lead. The only record of what was said."""
+
+    __tablename__ = "lead_activities"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    lead_id: Mapped[str] = mapped_column(ForeignKey("leads.id"), index=True)
+    staff_id: Mapped[str | None] = mapped_column(String(36), index=True)
+    staff_name: Mapped[str | None] = mapped_column(String(120))
+    type: Mapped[str] = mapped_column(String(16), default="call")  # call | note | assigned | status | message
+    disposition: Mapped[str | None] = mapped_column(String(24))
+    notes: Mapped[str | None] = mapped_column(Text)
+    duration_seconds: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)
+
+
 # ---------------------------------------------------------------- staff & governance
 class StaffUser(TimestampMixin, Base):
     __tablename__ = "staff_users"
@@ -381,10 +440,19 @@ class StaffUser(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(120))
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
-    # super_admin | admin | ops_manager | lender_manager | support_agent | analyst
+    # super_admin | admin | ops_manager | lender_manager | support_agent | analyst | telecaller
     role: Mapped[str] = mapped_column(String(20), default="support_agent")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # --- tele-calling. The assignment engine reads these; see services/leads.py.
+    availability: Mapped[str] = mapped_column(String(12), default="offline", index=True)
+    availability_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # Languages this person can actually hold a call in. Empty means "any".
+    languages: Mapped[list[str]] = mapped_column(JSONType, default=list)
+    daily_lead_cap: Mapped[int] = mapped_column(Integer, default=100)
+    # Stop feeding someone who is already sitting on this many leads they have not called.
+    max_uncontacted: Mapped[int] = mapped_column(Integer, default=10)
+    last_assigned_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
 class AuditLog(Base):

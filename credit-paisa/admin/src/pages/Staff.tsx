@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, KeyRound, Minus, ShieldCheck, UserPlus, Users } from 'lucide-react'
+import { Check, KeyRound, Minus, PhoneCall, ShieldCheck, UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
 
 import { Avatar, Badge, Button, Card, CardHeader, ErrorBanner, Field, Input, Loading, Modal, PageHeader, Select, Switch, Table, Td, Th, Time } from '../components/ui'
 import { api, errorText } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { PERMISSIONS, roleLabel, ROLES } from '../lib/labels'
+import { LANGUAGES, languageLabel, PERMISSIONS, roleLabel, ROLES } from '../lib/labels'
 import { toast } from '../lib/toast'
 import type { Role, Staff as StaffMember } from '../lib/types'
 
@@ -28,6 +28,7 @@ export default function Staff() {
   const q = useQuery({ queryKey: ['staff'], queryFn: () => api.get<StaffResponse>('/staff') })
   const [adding, setAdding] = useState(false)
   const [resetFor, setResetFor] = useState<StaffMember | null>(null)
+  const [callingFor, setCallingFor] = useState<StaffMember | null>(null)
   const isSuper = session?.staff.role === 'super_admin'
 
   const update = useMutation({
@@ -77,6 +78,7 @@ export default function Staff() {
             <tr>
               <Th>Name</Th>
               <Th>Role</Th>
+              <Th>Tele-calling</Th>
               <Th>Can sign in</Th>
               <Th>Last sign-in</Th>
               <Th>Added</Th>
@@ -102,11 +104,23 @@ export default function Staff() {
                       </span>
                     </span>
                   </Td>
-                  <Td className="w-60">
+                  <Td className="w-64 min-w-48">
                     {locked || me ? (
                       <span className="font-medium">{roleLabel(s.role)}</span>
                     ) : (
-                      <Select aria-label={`Role for ${s.name}`} value={s.role} onChange={(e) => update.mutate({ id: s.id, body: { role: e.target.value } })} options={roleOptions} disabled={update.isPending} />
+                      <Select aria-label={`Role for ${s.name}`} value={s.role} onChange={(e) => update.mutate({ id: s.id, body: { role: e.target.value } })} options={roleOptions} disabled={update.isPending} className="min-w-44" />
+                    )}
+                  </Td>
+                  <Td className="w-56">
+                    {s.works_leads ? (
+                      <>
+                        <span className="block text-[13px]">{s.languages.length ? s.languages.map(languageLabel).join(', ') : 'Any language'}</span>
+                        <span className="tnum block text-[12px] whitespace-nowrap text-muted">
+                          {s.daily_lead_cap}/day · {s.max_uncontacted} uncalled at a time
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-muted">—</span>
                     )}
                   </Td>
                   <Td>
@@ -124,11 +138,18 @@ export default function Staff() {
                     <Time iso={s.created_at} className="text-muted" />
                   </Td>
                   <Td align="right">
-                    {!locked ? (
-                      <Button size="sm" variant="ghost" icon={KeyRound} onClick={() => setResetFor(s)}>
-                        Reset password
-                      </Button>
-                    ) : null}
+                    <span className="flex flex-wrap justify-end gap-1">
+                      {s.works_leads ? (
+                        <Button size="sm" variant="ghost" icon={PhoneCall} onClick={() => setCallingFor(s)}>
+                          Tele-calling
+                        </Button>
+                      ) : null}
+                      {!locked ? (
+                        <Button size="sm" variant="ghost" icon={KeyRound} onClick={() => setResetFor(s)}>
+                          Reset password
+                        </Button>
+                      ) : null}
+                    </span>
                   </Td>
                 </tr>
               )
@@ -176,6 +197,7 @@ export default function Staff() {
       </Card>
 
       {adding ? <AddStaff roleOptions={roleOptions} onClose={() => setAdding(false)} /> : null}
+      {callingFor ? <Telecalling member={callingFor} onClose={() => setCallingFor(null)} /> : null}
       {resetFor ? <ResetPassword member={resetFor} onClose={() => setResetFor(null)} /> : null}
     </>
   )
@@ -268,6 +290,91 @@ function ResetPassword({ member, onClose }: { member: StaffMember; onClose: () =
       <p className="mt-3 flex items-center gap-1.5 text-[12.5px] text-muted">
         <Users size={14} aria-hidden /> The reset is recorded in the audit log.
       </p>
+    </Modal>
+  )
+}
+
+/** Tele-calling settings for one agent: the languages they can hold a call in, and the two caps the
+ *  assignment engine obeys when it hands out leads. */
+function Telecalling({ member, onClose }: { member: StaffMember; onClose: () => void }) {
+  const qc = useQueryClient()
+  const [languages, setLanguages] = useState<string[]>(member.languages)
+  const [daily, setDaily] = useState(String(member.daily_lead_cap))
+  const [uncontacted, setUncontacted] = useState(String(member.max_uncontacted))
+  const save = useMutation({
+    mutationFn: () =>
+      api.patch<{ staff: StaffMember }>(`/staff/${member.id}`, {
+        languages,
+        daily_lead_cap: Number(daily),
+        max_uncontacted: Number(uncontacted),
+      }),
+    onSuccess: () => {
+      toast(`Tele-calling settings saved for ${member.name}`)
+      void qc.invalidateQueries({ queryKey: ['staff'] })
+      void qc.invalidateQueries({ queryKey: ['lead-board'] })
+      onClose()
+    },
+  })
+  const toggle = (code: string) => setLanguages((l) => (l.includes(code) ? l.filter((c) => c !== code) : [...l, code]))
+  const dailyNum = Number(daily)
+  const unNum = Number(uncontacted)
+  const valid = Number.isInteger(dailyNum) && dailyNum >= 1 && dailyNum <= 500 && Number.isInteger(unNum) && unNum >= 1 && unNum <= 100
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={`Tele-calling for ${member.name}`}
+      subtitle="How many leads the system may hand this agent, and which languages they can take."
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" icon={PhoneCall} loading={save.isPending} disabled={!valid} onClick={() => save.mutate()}>
+            Save
+          </Button>
+        </>
+      }
+    >
+      {save.isError ? <ErrorBanner error={save.error} className="mb-4" /> : null}
+      <div className="flex flex-col gap-4">
+        <Field
+          label="Languages they can hold a call in"
+          hint={languages.length ? 'Leads in these languages reach them first.' : 'None picked — they can be given a lead in any language.'}
+        >
+          <div className="flex flex-wrap gap-1.5">
+            {Object.keys(LANGUAGES).map((code) => {
+              const on = languages.includes(code)
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggle(code)}
+                  className={`rounded-full border px-3 py-1 text-[13px] font-medium transition-colors ${
+                    on ? 'border-ink bg-ink text-white' : 'border-line bg-white text-muted hover:border-line-strong hover:text-text'
+                  }`}
+                >
+                  {languageLabel(code)}
+                </button>
+              )
+            })}
+          </div>
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Leads a day" htmlFor="t-daily" hint="Nothing new after this many today. 100 is the usual.">
+            <Input id="t-daily" type="number" min={1} max={500} value={daily} onChange={(e) => setDaily(e.target.value)} className="tnum" />
+          </Field>
+          <Field label="Uncalled leads at once" htmlFor="t-un" hint="Hold off while this many of theirs are still uncalled.">
+            <Input id="t-un" type="number" min={1} max={100} value={uncontacted} onChange={(e) => setUncontacted(e.target.value)} className="tnum" />
+          </Field>
+        </div>
+        <p className="flex items-start gap-1.5 text-[12.5px] text-muted">
+          <PhoneCall size={14} className="mt-0.5 shrink-0" aria-hidden /> The agent sets their own Available / On a break status on the My calls page. These
+          caps only apply while they are available.
+        </p>
+      </div>
     </Modal>
   )
 }

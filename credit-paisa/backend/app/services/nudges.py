@@ -20,6 +20,7 @@ from ..config import settings
 from ..db import utcnow
 from ..i18n import format_inr
 from ..models import Application, Customer, LenderClick, Notification
+from . import leads as lead_engine
 from . import lender_tasks
 from .common import get_setting, is_quiet_hours, log_event
 from .notify import channels_for, notify_customer
@@ -125,7 +126,8 @@ async def _claim_run(db: AsyncSession) -> bool:
 async def run_due_nudges(db: AsyncSession, now: datetime | None = None) -> dict[str, Any]:
     now = now or utcnow()
     cfg = await get_setting(db, "nudges")
-    summary = {"sent": 0, "skipped": 0, "expired": 0, "quiet_hours": False, "lender_steps": 0}
+    summary = {"sent": 0, "skipped": 0, "expired": 0, "quiet_hours": False, "lender_steps": 0,
+               "leads_raised": 0, "leads_assigned": 0}
     if not cfg.get("enabled", True) or not await _claim_run(db):
         return summary
 
@@ -191,6 +193,11 @@ async def run_due_nudges(db: AsyncSession, now: datetime | None = None) -> dict[
     # schedule, so quiet hours and the opt-out are already honoured above.
     summary["lender_steps"] = await lender_tasks.remind_due(db, now)
 
+    # 5. Leads for the tele-sales team: a customer who signed in with OTP and then stopped at
+    # 20 / 30 / 50% gets a call, not only a reminder. Raising and handing out are separate so
+    # a lead raised at 9 PM is still waiting for whoever comes on shift in the morning.
+    summary.update(await _raise_and_assign_leads(db, now))
+
     for app in candidates:
         try:
             await send_resume_nudge(db, app, now=now)
@@ -201,3 +208,30 @@ async def run_due_nudges(db: AsyncSession, now: datetime | None = None) -> dict[
                 app.nudges_paused = True  # visible to staff as "Reminders paused"
                 await log_event(db, app, "nudges_paused", payload={"reason": e.code})
     return summary
+
+
+async def _raise_and_assign_leads(db: AsyncSession, now: datetime) -> dict[str, int]:
+    cfg = await get_setting(db, "leads")
+    if not cfg.get("enabled", True):
+        return {"leads_raised": 0, "leads_assigned": 0}
+    idle_since = now - timedelta(minutes=int(cfg["idle_minutes"]))
+    rows = (
+        await db.execute(
+            select(Application, Customer).join(Customer, Customer.id == Application.customer_id).where(
+                Customer.status == "active",
+                Customer.phone.is_not(None),
+                Customer.phone_verified.is_(True),
+                Application.status.in_([*OPEN_STATUSES, "offers_ready", "no_offers"]),
+                Application.progress_pct >= lead_engine.BANDS[0],
+                Application.last_activity_at <= idle_since,
+            ).limit(300)
+        )
+    ).all()
+    raised = 0
+    for app, customer in rows:
+        source = "offers_idle" if app.status == "offers_ready" else "no_offers" if app.status == "no_offers" else "dropoff"
+        if await lead_engine.raise_for_application(db, app, customer, source=source, now=now):
+            raised += 1
+    await lead_engine.due_callbacks(db, now)
+    handed = await lead_engine.run_assignment(db, now)
+    return {"leads_raised": raised, "leads_assigned": handed["assigned"]}

@@ -10,6 +10,8 @@ import {
   LogOut,
   Menu,
   MessagesSquare,
+  PhoneCall,
+  PhoneForwarded,
   Plug,
   ScrollText,
   Search,
@@ -51,6 +53,13 @@ const NAV: { title: string; items: NavItem[] }[] = [
       { to: '/applications', label: 'Applications', icon: FileText, perm: 'applications' },
       { to: '/dropoffs', label: 'Drop-offs & reminders', icon: Footprints, perm: 'dropoffs' },
       { to: '/customers', label: 'Customers', icon: Users, perm: 'customers' },
+    ],
+  },
+  {
+    title: 'Tele-sales',
+    items: [
+      { to: '/my-calls', label: 'My calls', icon: PhoneCall, perm: 'leads:work' },
+      { to: '/leads', label: 'Leads & team', icon: PhoneForwarded, perm: 'leads' },
     ],
   },
   {

@@ -15,7 +15,7 @@ from .models import (
     Ticket,
     TicketMessage,
 )
-from .security import mask_email, mask_phone
+from .security import has_perm, mask_email, mask_phone
 from .services.journey import (
     STEP_TITLES,
     is_complete,
@@ -225,4 +225,10 @@ def staff_view(s: StaffUser) -> dict[str, Any]:
         "is_active": s.is_active,
         "last_login_at": iso(s.last_login_at),
         "created_at": iso(s.created_at),
+        # Tele-calling. Only the lead queue reads these; they are harmless everywhere else.
+        "availability": s.availability,
+        "languages": s.languages or [],
+        "daily_lead_cap": s.daily_lead_cap,
+        "max_uncontacted": s.max_uncontacted,
+        "works_leads": has_perm(s.role, "leads:work"),
     }

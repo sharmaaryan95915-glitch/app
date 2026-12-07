@@ -23,6 +23,8 @@ const Exports = lazy(() => import('./pages/Exports'))
 const Staff = lazy(() => import('./pages/Staff'))
 const Audit = lazy(() => import('./pages/Audit'))
 const Integrations = lazy(() => import('./pages/Integrations'))
+const LeadQueue = lazy(() => import('./pages/LeadQueue'))
+const Leads = lazy(() => import('./pages/Leads'))
 const SettingsPage = lazy(() => import('./pages/Settings'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
@@ -62,6 +64,8 @@ export default function App() {
         <Route path="applications" element={<Gate perm="applications"><Applications /></Gate>} />
         <Route path="applications/:id" element={<Gate perm="applications"><ApplicationDetail /></Gate>} />
         <Route path="dropoffs" element={<Gate perm="dropoffs"><Dropoffs /></Gate>} />
+        <Route path="my-calls" element={<Gate perm="leads:work"><LeadQueue /></Gate>} />
+        <Route path="leads" element={<Gate perm="leads"><Leads /></Gate>} />
         <Route path="customers" element={<Gate perm="customers"><Customers /></Gate>} />
         <Route path="customers/:id" element={<Gate perm="customers"><CustomerDetail /></Gate>} />
         <Route path="conversations" element={<Gate perm="conversations"><Conversations /></Gate>} />

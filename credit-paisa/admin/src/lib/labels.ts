@@ -261,6 +261,7 @@ export const ROLES: Record<string, { label: string; blurb: string }> = {
   lender_manager: { label: 'Lender partnerships', blurb: 'Lenders, eligibility rules and UTM links' },
   support_agent: { label: 'Support agent', blurb: 'Tickets, live chat and reminders' },
   analyst: { label: 'Analyst', blurb: 'Read-only reports and exports, numbers masked' },
+  telecaller: { label: 'Tele-sales executive', blurb: 'Their own lead queue and the numbers to call' },
 }
 export const roleLabel = (r: string) => ROLES[r]?.label ?? titleCase(r)
 
@@ -281,6 +282,9 @@ export const PERMISSIONS: Record<string, string> = {
   'conversations:write': 'Take over chats',
   notifications: 'Message outbox',
   exports: 'Download CSV exports',
+  leads: 'See leads',
+  'leads:work': 'Call leads',
+  'leads:assign': 'Hand out & move leads',
   audit: 'Audit log',
   staff: 'Manage staff',
   settings: 'Change settings',
@@ -413,3 +417,56 @@ export const LENDER_STEP_STATUS: Record<string, Labelled> = {
   expired: { label: 'Expired', tone: 'critical' },
 }
 export const lenderStepStatus = toneLookup(LENDER_STEP_STATUS)
+
+
+/** Tele-sales. The engine that fills this queue lives in backend services/leads.py. */
+export const LEAD_STATUS: Record<string, Labelled> = {
+  new: { label: 'Waiting to be given out', tone: 'warn' },
+  assigned: { label: 'To call', tone: 'accent' },
+  contacted: { label: 'Spoken to', tone: 'info' },
+  callback: { label: 'Call back', tone: 'ink' },
+  converted: { label: 'Finished the application', tone: 'good' },
+  lost: { label: 'Lost', tone: 'critical' },
+  closed: { label: 'Closed', tone: 'neutral' },
+}
+export const leadStatus = toneLookup(LEAD_STATUS)
+
+export const LEAD_PRIORITY: Record<string, Labelled> = {
+  hot: { label: 'Hot', tone: 'critical' },
+  warm: { label: 'Warm', tone: 'warn' },
+  cold: { label: 'Cold', tone: 'neutral' },
+}
+export const leadPriority = toneLookup(LEAD_PRIORITY)
+
+export const LEAD_SOURCES: Record<string, string> = {
+  dropoff: 'Stopped part-way',
+  offers_idle: 'Saw offers, did not go',
+  no_offers: 'No offers matched',
+  lender_stuck: 'Stuck with the lender',
+  manual: 'Raised by staff',
+}
+export const leadSource = lookup(LEAD_SOURCES)
+
+export const LEAD_DISPOSITIONS: Record<string, string> = {
+  interested: 'Interested, will finish',
+  call_back: 'Asked to call back',
+  no_answer: 'No answer',
+  switched_off: 'Phone switched off',
+  busy: 'Busy, call later',
+  language_barrier: 'Language problem',
+  wrong_number: 'Wrong number',
+  not_interested: 'Not interested',
+  took_loan_elsewhere: 'Took a loan elsewhere',
+  not_eligible: 'Not eligible anywhere',
+  do_not_call: 'Asked not to be called',
+  converted: 'Finished the application',
+}
+export const leadDisposition = lookup(LEAD_DISPOSITIONS)
+
+export const AVAILABILITY: Record<string, Labelled> = {
+  available: { label: 'Available', tone: 'good' },
+  busy: { label: 'On a call', tone: 'warn' },
+  break: { label: 'On a break', tone: 'info' },
+  offline: { label: 'Offline', tone: 'neutral' },
+}
+export const availability = toneLookup(AVAILABILITY)

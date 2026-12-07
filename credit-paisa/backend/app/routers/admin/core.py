@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...db import get_db, utcnow
+from ...i18n import LANGUAGES
 from ...models import (
     AnalyticsEvent,
     AppInstall,
@@ -357,6 +358,16 @@ async def update_staff(staff_id: str, body: StaffPatch, request: Request, db: DB
     if body.password:
         member.password_hash = hash_password(body.password)
         changes["password"] = "reset"
+    # Tele-calling. The assignment engine reads these; see services/leads.py.
+    if body.languages is not None:
+        member.languages = [lang for lang in dict.fromkeys(body.languages) if lang in LANGUAGES]
+        changes["languages"] = member.languages
+    if body.daily_lead_cap is not None:
+        member.daily_lead_cap = body.daily_lead_cap
+        changes["daily_lead_cap"] = body.daily_lead_cap
+    if body.max_uncontacted is not None:
+        member.max_uncontacted = body.max_uncontacted
+        changes["max_uncontacted"] = body.max_uncontacted
     await audit(db, actor_type="staff", actor_id=staff.id, actor_name=staff.name, action="staff_updated",
                 entity_type="staff", entity_id=member.id, details=changes, ip=client_ip(request))
     await db.commit()

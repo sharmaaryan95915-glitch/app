@@ -111,6 +111,14 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "expire_after_days": 30,
         "offers_reminder_hours": 24,
     },
+    "leads": {
+        # A customer who stopped is called only after this long without activity, so nobody
+        # is phoned while they are still typing.
+        "enabled": True,
+        "idle_minutes": 45,
+        "daily_cap_default": 100,
+        "max_uncontacted_default": 10,
+    },
     "ai": {"enabled": True},
     "banner": {"enabled": False, "text": ""},
 }

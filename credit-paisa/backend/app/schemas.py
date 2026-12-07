@@ -273,13 +273,17 @@ class StaffCreate(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     email: str = Field(max_length=255)
     password: str = Field(min_length=8, max_length=200)
-    role: Literal["super_admin", "admin", "ops_manager", "lender_manager", "support_agent", "analyst"]
+    role: Literal["super_admin", "admin", "ops_manager", "lender_manager", "support_agent", "analyst", "telecaller"]
     _e = field_validator("email")(normalize_email)
 
 
 class StaffPatch(BaseModel):
     name: str | None = Field(default=None, max_length=120)
-    role: Literal["super_admin", "admin", "ops_manager", "lender_manager", "support_agent", "analyst"] | None = None
+    # Tele-calling settings. Only meaningful for staff who work leads; ignored for the rest.
+    languages: list[str] | None = Field(default=None, max_length=11)
+    daily_lead_cap: int | None = Field(default=None, ge=1, le=500)
+    max_uncontacted: int | None = Field(default=None, ge=1, le=100)
+    role: Literal["super_admin", "admin", "ops_manager", "lender_manager", "support_agent", "analyst", "telecaller"] | None = None
     is_active: bool | None = None
     password: str | None = Field(default=None, min_length=8, max_length=200)
 
@@ -334,6 +338,13 @@ class NudgesSetting(_SettingModel):
         return list(dict.fromkeys(v))
 
 
+class LeadsSetting(_SettingModel):
+    enabled: bool
+    idle_minutes: int = Field(ge=5, le=60 * 24 * 7)
+    daily_cap_default: int = Field(ge=1, le=500)
+    max_uncontacted_default: int = Field(ge=1, le=100)
+
+
 class AiSetting(_SettingModel):
     enabled: bool
 
@@ -353,6 +364,7 @@ SETTING_MODELS: dict[str, type[_SettingModel]] = {
     "support": SupportSetting,
     "grievance_officer": GrievanceOfficerSetting,
     "nudges": NudgesSetting,
+    "leads": LeadsSetting,
     "ai": AiSetting,
     "banner": BannerSetting,
 }
@@ -440,3 +452,43 @@ class LenderTaskPatch(BaseModel):
     label: str | None = Field(default=None, max_length=120)
     instructions: str | None = Field(default=None, max_length=600)
     due_at: datetime | None = None
+
+
+# ---------------------------------------------------------------- tele-sales leads
+class AvailabilityIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    availability: Literal["available", "busy", "break", "offline"]
+
+
+class LeadCallIn(BaseModel):
+    """What the executive logs at the end of a call."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    disposition: str = Field(max_length=24)
+    notes: str | None = Field(default=None, max_length=2000)
+    callback_at: datetime | None = None
+    duration_seconds: int | None = Field(default=None, ge=0, le=60 * 60 * 4)
+
+
+class LeadNoteIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    notes: str = Field(min_length=1, max_length=2000)
+
+
+class LeadAssignIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    staff_id: str | None = Field(default=None, max_length=36)  # None re-runs the engine for this lead
+
+
+class LeadCreateIn(BaseModel):
+    """Raising a lead by hand — a customer who rang in, or one a manager wants called."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    application_id: str = Field(max_length=36)
+    priority: Literal["hot", "warm", "cold"] = "warm"
+    notes: str | None = Field(default=None, max_length=2000)
