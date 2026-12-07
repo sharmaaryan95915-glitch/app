@@ -17,7 +17,7 @@ const TABS: Record<string, { icon: string; active: string; label: string }> = {
 
 /**
  * Bottom navigation: Home · My Loans · [Bolo] · Help · Profile.
- * The raised saffron "Bolo" button in the middle opens the voice journey from
+ * The raised orange "Bolo" button in the middle opens the voice journey from
  * anywhere in the app, so speaking is always one tap away.
  */
 export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
@@ -43,8 +43,8 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
         }}
         style={styles.tab}
       >
-        <View style={[styles.iconWrap, focused && { backgroundColor: colors.saffronSoft }]}>
-          <Icon name={focused ? meta.active : meta.icon} size={24} color={focused ? colors.saffronDark : colors.muted} />
+        <View style={[styles.iconWrap, focused && { backgroundColor: colors.inkSoft }]}>
+          <Icon name={focused ? meta.active : meta.icon} size={24} color={focused ? colors.ink : colors.muted} />
         </View>
         <Txt
           v="caption"
@@ -73,7 +73,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
         >
           <Icon name="microphone" size={34} color="#fff" />
         </Pressable>
-        <Txt v="caption" color={colors.saffronDark} style={{ fontFamily: fonts.bodyBold, fontSize: 12, marginTop: 2 }}>
+        <Txt v="caption" color={colors.accentDark} style={{ fontFamily: fonts.bodyBold, fontSize: 12, marginTop: 2 }}>
           {t('tab.bolo')}
         </Txt>
       </View>
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
     height: 68,
     borderRadius: 34,
     marginTop: -30,
-    backgroundColor: colors.saffron,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 5,

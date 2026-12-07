@@ -287,7 +287,7 @@ export default function ApplyStep() {
             key={s}
             disabled={i >= index}
             onPress={() => goTo(s)}
-            style={[styles.seg, { backgroundColor: i < index ? colors.green : i === index ? colors.saffron : colors.line }]}
+            style={[styles.seg, { backgroundColor: i < index ? colors.green : i === index ? colors.accent : colors.line }]}
             accessibilityRole="button"
             accessibilityLabel={t(`step.${s}`)}
           />
@@ -295,7 +295,7 @@ export default function ApplyStep() {
       </Row>
       <Row gap={12} style={{ marginBottom: 18 }}>
         <View style={styles.stepIcon}>
-          <Icon name={STEP_ICONS[step]} size={26} color={colors.saffronDark} />
+          <Icon name={STEP_ICONS[step]} size={26} color={colors.accentDark} />
         </View>
         <View style={{ flex: 1 }}>
           <Txt v="h1">{isReview ? t('form.review_title') : t(`step.${step}`)}</Txt>
@@ -333,11 +333,11 @@ export default function ApplyStep() {
             <Card key={s} style={{ marginBottom: 12 }}>
               <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
                 <Row gap={8}>
-                  <Icon name={STEP_ICONS[s]} size={20} color={colors.saffronDark} />
+                  <Icon name={STEP_ICONS[s]} size={20} color={colors.accentDark} />
                   <Txt v="h3">{t(`step.${s}`)}</Txt>
                 </Row>
                 <Pressable onPress={() => goTo(s)} hitSlop={10} accessibilityRole="button">
-                  <Txt v="smallStrong" color={colors.saffronDark}>
+                  <Txt v="smallStrong" color={colors.accentDark}>
                     {t('common.edit')}
                   </Txt>
                 </Pressable>
@@ -390,7 +390,7 @@ export default function ApplyStep() {
       <Modal visible={busy === 'submit'} transparent animationType="fade">
         <View style={styles.overlay}>
           <View style={styles.finding}>
-            <ActivityIndicator size="large" color={colors.saffron} />
+            <ActivityIndicator size="large" color={colors.accent} />
             <Txt v="h3" center>
               {t('form.finding')}
             </Txt>
@@ -406,13 +406,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: colors.saffron,
+    backgroundColor: colors.accent,
     paddingHorizontal: 12,
     height: 36,
     borderRadius: 18,
   },
   seg: { flex: 1, height: 6, borderRadius: 3 },
-  stepIcon: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.saffronSoft, alignItems: 'center', justifyContent: 'center' },
+  stepIcon: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   reviewRow: { paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.line, alignItems: 'flex-start' },
   footer: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line },
   overlay: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 32 },

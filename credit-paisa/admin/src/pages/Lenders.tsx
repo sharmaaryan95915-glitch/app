@@ -282,7 +282,7 @@ function toDraft(x: Lender | null): Draft {
     lender_type: x?.lender_type ?? 'NBFC',
     rbi_reg_no: text(x?.rbi_reg_no),
     logo_url: text(x?.logo_url),
-    brand_color: x?.brand_color ?? '#1A3A85',
+    brand_color: x?.brand_color ?? '#0A4A9E',
     products: x?.products ?? ['business'],
     min_amount: text(x?.min_amount ?? 10000),
     max_amount: text(x?.max_amount ?? 500000),

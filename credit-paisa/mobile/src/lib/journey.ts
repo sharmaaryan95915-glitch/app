@@ -120,14 +120,14 @@ export const OPTION_ICONS: Record<string, string> = {
 
 /** Tile accent colours for loan purposes on the home screen. */
 export const PURPOSE_TINT: Record<string, string> = {
-  business: '#FFE8D6',
-  agriculture: '#E3F2DC',
-  personal: '#E8EDF8',
-  medical: '#FDE7E7',
-  education: '#E6F0FB',
-  home_improvement: '#F3E9DC',
-  vehicle: '#EDE7F6',
-  wedding: '#FFF1C9',
+  business: '#FFE6D6',
+  agriculture: '#E1F2DB',
+  personal: '#E4EEF9',
+  medical: '#FCE6E6',
+  education: '#DFEEFB',
+  home_improvement: '#EDEFE0',
+  vehicle: '#E8E7F6',
+  wedding: '#FDF0C6',
 };
 
 export const AMOUNT_PRESETS = [25000, 50000, 100000, 200000, 500000];

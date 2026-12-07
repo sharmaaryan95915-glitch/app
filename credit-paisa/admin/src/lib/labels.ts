@@ -1,7 +1,7 @@
 /** Plain-English labels for the codes the API uses, plus badge tones. */
 import { titleCase } from './format'
 
-export type Tone = 'neutral' | 'info' | 'ink' | 'saffron' | 'good' | 'warn' | 'serious' | 'critical'
+export type Tone = 'neutral' | 'info' | 'ink' | 'accent' | 'good' | 'warn' | 'serious' | 'critical'
 export interface Labelled {
   label: string
   tone: Tone
@@ -18,8 +18,8 @@ export const APP_STATUS: Record<string, Labelled> = {
   in_progress: { label: 'In progress', tone: 'info' },
   offers_ready: { label: 'Offers ready', tone: 'ink' },
   no_offers: { label: 'No offers', tone: 'serious' },
-  redirected: { label: 'Sent to lender', tone: 'saffron' },
-  applied: { label: 'Applied at lender', tone: 'saffron' },
+  redirected: { label: 'Sent to lender', tone: 'accent' },
+  applied: { label: 'Applied at lender', tone: 'accent' },
   approved: { label: 'Approved', tone: 'good' },
   disbursed: { label: 'Disbursed', tone: 'good' },
   rejected: { label: 'Rejected', tone: 'critical' },
@@ -28,7 +28,7 @@ export const APP_STATUS: Record<string, Labelled> = {
 export const appStatus = toneLookup(APP_STATUS)
 
 export const CLICK_STATUS: Record<string, Labelled> = {
-  clicked: { label: 'Opened lender link', tone: 'saffron' },
+  clicked: { label: 'Opened lender link', tone: 'accent' },
   applied: { label: 'Applied', tone: 'info' },
   approved: { label: 'Approved', tone: 'good' },
   disbursed: { label: 'Disbursed', tone: 'good' },
@@ -198,7 +198,7 @@ export const priority = toneLookup(PRIORITY)
 
 export const CONV_STATUS: Record<string, Labelled> = {
   escalated: { label: 'Needs a person', tone: 'critical' },
-  human: { label: 'With staff', tone: 'saffron' },
+  human: { label: 'With staff', tone: 'accent' },
   bot: { label: 'With Saathi', tone: 'ink' },
   closed: { label: 'Closed', tone: 'neutral' },
 }

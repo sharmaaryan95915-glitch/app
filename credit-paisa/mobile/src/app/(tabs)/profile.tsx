@@ -136,7 +136,7 @@ export default function Profile() {
               <Txt v="h2" numberOfLines={1} style={{ flexShrink: 1 }}>
                 {guest ? t('profile.guest') : customer?.name || t('profile.add_name')}
               </Txt>
-              {!guest ? <Icon name="pencil-outline" size={18} color={colors.saffronDark} /> : null}
+              {!guest ? <Icon name="pencil-outline" size={18} color={colors.accentDark} /> : null}
             </Row>
           </Pressable>
           {guest ? <Txt v="caption">{t('profile.guest_sub')}</Txt> : null}
@@ -157,12 +157,12 @@ export default function Profile() {
       {guest ? (
         <Card style={styles.save} onPress={() => router.push({ pathname: '/login', params: { mode: 'link' } })}>
           <Row gap={12}>
-            <Icon name="cellphone-check" size={28} color={colors.saffronDark} />
+            <Icon name="cellphone-check" size={28} color={colors.accentDark} />
             <View style={{ flex: 1 }}>
               <Txt v="h3">{t('profile.save_progress')}</Txt>
               <Txt v="caption">{t('profile.save_progress_sub')}</Txt>
             </View>
-            <Icon name="chevron-right" color={colors.saffronDark} />
+            <Icon name="chevron-right" color={colors.accentDark} />
           </Row>
         </Card>
       ) : null}
@@ -254,5 +254,5 @@ export default function Profile() {
 
 const styles = StyleSheet.create({
   avatar: { width: 64, height: 64, borderRadius: 20, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
-  save: { marginTop: 12, backgroundColor: colors.saffronSoft, borderWidth: 1.5, borderColor: colors.saffron, borderRadius: radius.lg },
+  save: { marginTop: 12, backgroundColor: colors.accentSoft, borderWidth: 1.5, borderColor: colors.accent, borderRadius: radius.lg },
 });

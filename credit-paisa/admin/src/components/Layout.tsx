@@ -10,6 +10,7 @@ import {
   LogOut,
   Menu,
   MessagesSquare,
+  Plug,
   ScrollText,
   Search,
   Send,
@@ -69,6 +70,7 @@ const NAV: { title: string; items: NavItem[] }[] = [
     items: [
       { to: '/exports', label: 'Downloads', icon: Download, perm: 'exports' },
       { to: '/staff', label: 'Staff & roles', icon: ShieldCheck, perm: 'staff' },
+      { to: '/integrations', label: 'Integrations', icon: Plug, perm: 'integrations' },
       { to: '/audit', label: 'Audit log', icon: ScrollText, perm: 'audit' },
       { to: '/settings', label: 'Settings', icon: Settings, perm: 'dashboard' },
     ],
@@ -98,15 +100,16 @@ function useAttention(canConv: boolean, canTickets: boolean) {
 export function Logo({ inverse = false }: { inverse?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden>
-        <rect width="64" height="64" rx="18" fill={inverse ? '#ffffff' : '#0B2A6F'} fillOpacity={inverse ? 0.12 : 1} />
-        <rect x="10" y="10" width="44" height="37" rx="13" fill="#FF7A1A" />
-        <path d="M17 42 L14 55 L29 46 Z" fill="#FF7A1A" />
-        <path d="M24 18.5 H40 M24 24.5 H40 M28.5 18.5 C37.5 18.5 37.5 30.5 28.5 30.5 H25 M28.5 30.5 L38.5 39.5" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-      </svg>
+      <span className={cn('flex shrink-0 items-center justify-center', inverse && 'rounded-xl bg-white p-1.5')}>
+        <img src="/logo-mark.png" alt="" width={34} height={40} className="h-9 w-auto" aria-hidden />
+      </span>
       <div className="leading-none">
-        <div className={cn('font-brand text-[19px] font-bold', inverse ? 'text-white' : 'text-ink')}>Credit Paisa</div>
-        <div className={cn('mt-0.5 text-[11px] font-semibold tracking-[0.14em] uppercase', inverse ? 'text-saffron' : 'text-saffron-dark')}>Admin console</div>
+        <img
+          src={inverse ? '/logo-wordmark-light.png' : '/logo-wordmark.png'}
+          alt="Credit Paisa"
+          className="h-[19px] w-auto"
+        />
+        <div className={cn('mt-0.5 text-[11px] font-semibold tracking-[0.14em] uppercase', inverse ? 'text-accent' : 'text-accent-dark')}>Admin console</div>
       </div>
     </div>
   )
@@ -139,7 +142,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                         className={({ isActive }) =>
                           cn(
                             'relative flex h-10 items-center gap-3 rounded-lg px-3 text-[14px] font-medium transition-colors',
-                            isActive ? 'bg-white/12 text-white before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-saffron' : 'text-white/75 hover:bg-white/7 hover:text-white',
+                            isActive ? 'bg-white/12 text-white before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-accent' : 'text-white/75 hover:bg-white/7 hover:text-white',
                           )
                         }
                       >
@@ -147,7 +150,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                         <span className="flex-1 truncate">{item.label}</span>
                         {count > 0 ? (
                           <span
-                            className="tnum rounded-full bg-saffron px-2 text-[12px] leading-5 font-bold text-white"
+                            className="tnum rounded-full bg-accent px-2 text-[12px] leading-5 font-bold text-white"
                             title={item.badge === 'conversations' ? 'Chats waiting for a person' : 'Tickets past their response time'}
                           >
                             {count}

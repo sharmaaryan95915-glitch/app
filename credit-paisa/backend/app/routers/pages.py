@@ -28,19 +28,20 @@ PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>{title} · Credit Paisa</title>
 <style>
-:root{{--ink:#0B2A6F;--saffron:#FF7A1A;--bg:#FFF8F0;--muted:#5B6478}}
+:root{{--ink:#00357F;--green:#178A0E;--green-dark:#0F6A0A;--accent:#F05000;--bg:#F4F8FC;--muted:#55637A}}
 *{{box-sizing:border-box}}body{{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
-background:var(--bg);color:#14213D}}main{{max-width:560px;margin:auto;padding:28px 20px 48px}}
-.brand{{font-weight:800;font-size:24px;color:var(--ink)}}.brand span{{color:var(--saffron)}}
-.tag{{color:var(--muted);font-size:13px;margin-top:2px}}.card{{background:#fff;border-radius:20px;padding:22px;
-margin-top:22px;box-shadow:0 6px 24px rgba(11,42,111,.08)}}h1{{font-size:22px;margin:0 0 8px}}
-.bar{{height:10px;border-radius:9px;background:#F1E6DA;overflow:hidden;margin:16px 0 6px}}
-.bar i{{display:block;height:100%;background:linear-gradient(90deg,var(--saffron),#FFB347)}}
+background:var(--bg);color:#10243F}}main{{max-width:560px;margin:auto;padding:28px 20px 48px}}
+.brand{{display:block;width:min(260px,72%);height:auto}}
+.tag{{color:var(--muted);font-size:13px;margin-top:8px}}.card{{background:#fff;border-radius:20px;padding:22px;
+margin-top:22px;box-shadow:0 6px 24px rgba(0,53,127,.09)}}h1{{font-size:22px;margin:0 0 8px}}
+.bar{{height:10px;border-radius:9px;background:#E1E9F3;overflow:hidden;margin:16px 0 6px}}
+.bar i{{display:block;height:100%;background:linear-gradient(90deg,var(--green),#4FA200)}}
 .btn{{display:block;text-align:center;padding:16px;border-radius:14px;font-weight:700;text-decoration:none;
-margin-top:14px;font-size:17px}}.primary{{background:var(--saffron);color:#fff}}.ghost{{border:2px solid var(--ink);color:var(--ink)}}
+margin-top:14px;font-size:17px}}.primary{{background:var(--green);color:#fff}}.ghost{{border:2px solid var(--ink);color:var(--ink)}}
 .muted{{color:var(--muted);font-size:13px;line-height:1.5}}table{{width:100%;border-collapse:collapse;font-size:14px}}
-td,th{{text-align:left;padding:10px 6px;border-bottom:1px solid #EEE}}p{{line-height:1.55}}
-</style></head><body><main><div class="brand">Credit <span>Paisa</span></div>
+td,th{{text-align:left;padding:10px 6px;border-bottom:1px solid #E6ECF4}}p{{line-height:1.55}}
+</style></head><body><main><img class="brand" src="/static/logo-full.png" alt="Credit Paisa"
+width="1200" height="480">
 <div class="tag">Built for Bharat · Think for India · Scale for Hindustan</div>{body}
 <p class="muted" style="margin-top:28px">Credit Paisa never asks for OTP, PIN or any fee. Loans are given by RBI-regulated
 partner banks and NBFCs.</p></main>{script}</body></html>"""

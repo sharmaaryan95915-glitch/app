@@ -46,13 +46,13 @@ export default function Login() {
           </p>
           <ul className="mt-8 flex flex-col gap-3 text-[14.5px] text-white/85">
             <li className="flex items-center gap-3">
-              <Mic size={18} className="text-saffron" aria-hidden /> Voice-first applications in 11 languages
+              <Mic size={18} className="text-accent" aria-hidden /> Voice-first applications in 11 languages
             </li>
             <li className="flex items-center gap-3">
-              <Headset size={18} className="text-saffron" aria-hidden /> Live takeover of Saathi conversations
+              <Headset size={18} className="text-ink-3" aria-hidden /> Live takeover of Saathi conversations
             </li>
             <li className="flex items-center gap-3">
-              <ShieldCheck size={18} className="text-saffron" aria-hidden /> Role-based access, masked numbers and a full audit trail
+              <ShieldCheck size={18} className="text-[#7CD355]" aria-hidden /> Role-based access, masked numbers and a full audit trail
             </li>
           </ul>
         </div>

@@ -40,7 +40,7 @@ export function MicButton({ state, onPress, size = 88, label }: { state: MicStat
   };
 
   const bg =
-    state === 'thinking' ? colors.ink : state === 'disabled' ? '#C9CED8' : state === 'speaking' ? colors.ink2 : colors.saffron;
+    state === 'thinking' ? colors.ink : state === 'disabled' ? '#C3CEDD' : state === 'speaking' ? colors.ink2 : colors.accent;
   const scale = breathe.interpolate({ inputRange: [0, 1], outputRange: [1, state === 'speaking' ? 1.06 : 1.03] });
 
   return (
@@ -82,5 +82,5 @@ export function MicButton({ state, onPress, size = 88, label }: { state: MicStat
 }
 
 const styles = StyleSheet.create({
-  ring: { position: 'absolute', backgroundColor: colors.saffron },
+  ring: { position: 'absolute', backgroundColor: colors.accent },
 });

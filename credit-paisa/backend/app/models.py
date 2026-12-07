@@ -106,7 +106,7 @@ class Lender(TimestampMixin, Base):
     lender_type: Mapped[str] = mapped_column(String(30), default="NBFC")  # Bank | NBFC | SFB | MFI
     rbi_reg_no: Mapped[str | None] = mapped_column(String(60))
     logo_url: Mapped[str | None] = mapped_column(String(500))
-    brand_color: Mapped[str] = mapped_column(String(9), default="#1A3A85")
+    brand_color: Mapped[str] = mapped_column(String(9), default="#0A4A9E")
     products: Mapped[list[str]] = mapped_column(JSONType, default=list)  # personal, business, agri ...
     min_amount: Mapped[int] = mapped_column(Integer, default=10000)
     max_amount: Mapped[int] = mapped_column(Integer, default=500000)
@@ -375,3 +375,54 @@ class Counter(Base):
 
     name: Mapped[str] = mapped_column(String(30), primary_key=True)
     value: Mapped[int] = mapped_column(Integer, default=0)
+
+
+# ---------------------------------------------------------------- integrations
+class Integration(TimestampMixin, Base):
+    """One external service category (SMS, PAN verification, ...) and the provider wired to it.
+
+    Staff turn a service on or off from the console without a deploy. When a service is off
+    — manually, or because the circuit breaker tripped after repeated failures — the caller
+    degrades instead of failing: another channel is used, or a verification step is simply
+    skipped and the customer carries on.
+    """
+
+    __tablename__ = "integrations"
+
+    key: Mapped[str] = mapped_column(String(30), primary_key=True)  # sms | whatsapp | email | push | pan | aadhaar | bureau | bank_account
+    provider: Mapped[str] = mapped_column(String(40), default="console")
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)  # the manual on/off switch
+    config: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)  # non-secret settings
+    secret_enc: Mapped[str | None] = mapped_column(Text)  # encrypted at rest, never returned to the UI
+    sandbox: Mapped[bool] = mapped_column(Boolean, default=False)  # provider's test endpoint
+
+    # health, maintained by the call guard
+    auto_disabled: Mapped[bool] = mapped_column(Boolean, default=False)  # breaker tripped
+    auto_disabled_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    consecutive_failures: Mapped[int] = mapped_column(Integer, default=0)
+    calls_ok: Mapped[int] = mapped_column(Integer, default=0)
+    calls_failed: Mapped[int] = mapped_column(Integer, default=0)
+    last_ok_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    last_error_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    last_error: Mapped[str | None] = mapped_column(String(500))
+    last_test_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    last_test_ok: Mapped[bool | None] = mapped_column(Boolean)
+    updated_by: Mapped[str | None] = mapped_column(String(120))
+
+
+class IntegrationCall(Base):
+    """One outbound call to a provider. Bodies are never stored, only metadata."""
+
+    __tablename__ = "integration_calls"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    key: Mapped[str] = mapped_column(String(30), index=True)
+    provider: Mapped[str] = mapped_column(String(40))
+    operation: Mapped[str] = mapped_column(String(40))
+    ok: Mapped[bool] = mapped_column(Boolean, default=False)
+    status_code: Mapped[int | None] = mapped_column(Integer)
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    error: Mapped[str | None] = mapped_column(String(500))
+    meta: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
+    customer_id: Mapped[str | None] = mapped_column(String(36), index=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)

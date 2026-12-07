@@ -21,7 +21,7 @@ from ..db import utcnow
 from ..i18n import format_inr
 from ..models import Application, Customer, LenderClick, Notification
 from .common import get_setting, is_quiet_hours, log_event
-from .notify import notify_customer, reachable_channels
+from .notify import channels_for, notify_customer
 
 log = logging.getLogger("creditpaisa.nudges")
 
@@ -81,8 +81,9 @@ async def send_resume_nudge(
         raise NudgeError("customer_inactive", "Customer is not active.")
     if not reminders_allowed(customer):
         raise NudgeError("opted_out", "Customer has turned off reminders.")
-    if not reachable_channels(customer, channels or cfg["channels"]):
-        raise NudgeError("unreachable", "No verified phone, email or push token to contact this customer.")
+    if not await channels_for(db, customer, channels or cfg["channels"]):
+        raise NudgeError("unreachable", "No channel is both reachable for this customer and switched on "
+                         "in Integrations.")
 
     if app.status == "offers_ready":
         template = "offers_ready"

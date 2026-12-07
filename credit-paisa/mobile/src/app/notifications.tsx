@@ -42,7 +42,7 @@ export default function Notifications() {
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
-          tintColor={colors.saffron}
+          tintColor={colors.accent}
           onRefresh={async () => {
             setRefreshing(true);
             await load();
@@ -58,8 +58,8 @@ export default function Notifications() {
         return (
           <Card key={n.id} style={{ marginBottom: 10 }} onPress={route ? () => router.push(route as never) : undefined}>
             <Row gap={12} style={{ alignItems: 'flex-start' }}>
-              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.saffronSoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name={CHANNEL_ICON[n.channel] ?? 'bell-outline'} size={20} color={colors.saffronDark} />
+              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name={CHANNEL_ICON[n.channel] ?? 'bell-outline'} size={20} color={colors.accentDark} />
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 {n.subject ? <Txt v="smallStrong">{n.subject}</Txt> : null}
@@ -69,7 +69,7 @@ export default function Notifications() {
                 <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
                   <Txt v="caption">{timeAgo(n.created_at, t)}</Txt>
                   {route ? (
-                    <Txt v="caption" color={colors.saffronDark} style={{ fontWeight: '600' }}>
+                    <Txt v="caption" color={colors.accentDark} style={{ fontWeight: '600' }}>
                       {t('notif.open')} ›
                     </Txt>
                   ) : null}

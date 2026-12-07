@@ -41,7 +41,7 @@ export default function Help() {
 
       <Row gap={12} style={{ marginTop: 18 }}>
         <Card style={[styles.tile, { backgroundColor: colors.ink }]} onPress={() => router.push('/voice')} accessibilityLabel={t('help.talk')}>
-          <View style={[styles.tileIcon, { backgroundColor: colors.saffron }]}>
+          <View style={[styles.tileIcon, { backgroundColor: colors.accent }]}>
             <Icon name="microphone" color="#fff" size={26} />
           </View>
           <Txt v="h3" color="#fff">
@@ -145,8 +145,8 @@ export default function Help() {
         {gro.email ? (
           <Pressable onPress={() => openUrl(`mailto:${gro.email}`)} accessibilityRole="link">
             <Row gap={8}>
-              <Icon name="email-outline" size={18} color={colors.saffronDark} />
-              <Txt v="small" color={colors.saffronDark}>
+              <Icon name="email-outline" size={18} color={colors.accentDark} />
+              <Txt v="small" color={colors.accentDark}>
                 {gro.email}
               </Txt>
             </Row>
@@ -155,8 +155,8 @@ export default function Help() {
         {gro.phone ? (
           <Pressable onPress={() => openUrl(`tel:${digitsOnly(gro.phone!)}`)} accessibilityRole="link">
             <Row gap={8}>
-              <Icon name="phone-outline" size={18} color={colors.saffronDark} />
-              <Txt v="small" color={colors.saffronDark}>
+              <Icon name="phone-outline" size={18} color={colors.accentDark} />
+              <Txt v="small" color={colors.accentDark}>
                 {gro.phone}
               </Txt>
             </Row>

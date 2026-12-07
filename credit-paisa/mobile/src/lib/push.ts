@@ -32,7 +32,7 @@ export async function registerForPush(): Promise<string | null> {
       await Notifications.setNotificationChannelAsync('default', {
         name: 'Loan updates',
         importance: AndroidImportance.DEFAULT,
-        lightColor: '#FF7A1A',
+        lightColor: '#F05000',
       });
     }
     let { status } = await Notifications.getPermissionsAsync();

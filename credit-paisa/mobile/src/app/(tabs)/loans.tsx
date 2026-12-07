@@ -69,7 +69,7 @@ export default function Loans() {
   };
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.saffron} />}>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}>
       <Row style={{ justifyContent: 'space-between', paddingTop: 12, marginBottom: 16 }}>
         <Txt v="h1">{t('loans.title')}</Txt>
         {apps?.length ? (
@@ -180,10 +180,10 @@ function AppCard({ app: a, onStatus }: { app: Application; onStatus: (c: LenderR
           <Txt v="smallStrong" color={colors.green} style={{ flex: 1 }}>
             {t('loans.offers_line', { n: a.eligible_count ?? 0, amount: inr(a.best_offer_amount) })}
           </Txt>
-          <Txt v="smallStrong" color={colors.saffronDark}>
+          <Txt v="smallStrong" color={colors.accentDark}>
             {t('loans.view_offers')}
           </Txt>
-          <Icon name="chevron-right" color={colors.saffronDark} size={20} />
+          <Icon name="chevron-right" color={colors.accentDark} size={20} />
         </Pressable>
       ) : null}
 
@@ -212,7 +212,7 @@ function AppCard({ app: a, onStatus }: { app: Application; onStatus: (c: LenderR
               <Badge label={t(`click.${c.status}`)} status={c.status} />
               {c.status !== 'disbursed' && c.status !== 'rejected' ? (
                 <Pressable onPress={() => onStatus(c)} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('loans.update_status')}>
-                  <Icon name="pencil-outline" size={20} color={colors.saffronDark} />
+                  <Icon name="pencil-outline" size={20} color={colors.accentDark} />
                 </Pressable>
               ) : null}
             </Row>

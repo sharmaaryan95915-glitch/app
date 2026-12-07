@@ -22,6 +22,7 @@ const Lenders = lazy(() => import('./pages/Lenders'))
 const Exports = lazy(() => import('./pages/Exports'))
 const Staff = lazy(() => import('./pages/Staff'))
 const Audit = lazy(() => import('./pages/Audit'))
+const Integrations = lazy(() => import('./pages/Integrations'))
 const SettingsPage = lazy(() => import('./pages/Settings'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
@@ -72,6 +73,7 @@ export default function App() {
         <Route path="exports" element={<Gate perm="exports"><Exports /></Gate>} />
         <Route path="staff" element={<Gate perm="staff"><Staff /></Gate>} />
         <Route path="audit" element={<Gate perm="audit"><Audit /></Gate>} />
+        <Route path="integrations" element={<Gate perm="integrations"><Integrations /></Gate>} />
         <Route path="settings" element={<Gate perm="dashboard"><SettingsPage /></Gate>} />
         <Route path="*" element={<Gate perm="dashboard"><NotFound /></Gate>} />
       </Route>

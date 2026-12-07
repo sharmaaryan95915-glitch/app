@@ -40,7 +40,7 @@ export function OfferCard({ offer, onApply, onDetails, applying }: { offer: Offe
   const best = offer.rank === 1;
   const l = offer.lender;
   return (
-    <Card style={[{ padding: 0, overflow: 'hidden', marginBottom: 14 }, best && { borderWidth: 2, borderColor: colors.saffron }]}>
+    <Card style={[{ padding: 0, overflow: 'hidden', marginBottom: 14 }, best && { borderWidth: 2, borderColor: colors.accent }]}>
       {best ? (
         <View style={styles.ribbon}>
           <Icon name="star-four-points-outline" size={14} color="#fff" />
@@ -67,7 +67,7 @@ export function OfferCard({ offer, onApply, onDetails, applying }: { offer: Offe
           <View style={styles.vr} />
           <View style={{ flex: 1 }}>
             <Txt v="caption">{t('offers.emi')}</Txt>
-            <Txt v="number" color={colors.saffronDark}>
+            <Txt v="number" color={colors.accentDark}>
               {inr(offer.emi)}
               <Txt v="caption">{t('common.per_month')}</Txt>
             </Txt>
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 4,
     alignItems: 'center',
-    backgroundColor: colors.saffron,
+    backgroundColor: colors.accent,
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderBottomLeftRadius: radius.md,

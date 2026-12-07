@@ -12,7 +12,7 @@ import { colors, fonts, radius } from '@/lib/theme';
 // Categorical slots 1-2 of the validated chart palette (blue, orange): checked
 // with the dataviz validator on white; orange is under 3:1, so the amounts are
 // always printed beside the bar (relief rule).
-const SERIES = { principal: '#257de0', interest: '#f47230' };
+const SERIES = { principal: colors.blue, interest: colors.accent };
 const RATES = [12, 16, 20, 24, 30];
 
 /** EMI calculator: amount, yearly interest and tenure -> EMI, total interest and total repayable. */

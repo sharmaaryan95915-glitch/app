@@ -94,11 +94,11 @@ export default function NewTicket() {
                 tap();
                 void dictate();
               }}
-              style={[styles.mic, listening && { backgroundColor: colors.saffron }]}
+              style={[styles.mic, listening && { backgroundColor: colors.accent }]}
               accessibilityRole="button"
               accessibilityLabel={t('form.mic_hint')}
             >
-              <Icon name={listening ? 'stop' : 'microphone'} size={20} color={listening ? '#fff' : colors.saffronDark} />
+              <Icon name={listening ? 'stop' : 'microphone'} size={20} color={listening ? '#fff' : colors.accentDark} />
             </Pressable>
           ) : undefined
         }
@@ -123,7 +123,7 @@ export default function NewTicket() {
 }
 
 const styles = StyleSheet.create({
-  mic: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.saffronSoft, alignItems: 'center', justifyContent: 'center' },
+  mic: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   area: {
     minHeight: 140,
     borderRadius: radius.md,

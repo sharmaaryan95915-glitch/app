@@ -63,7 +63,7 @@ export default function ApplicationDetail() {
           <Badge label={t(`status.${app.status}`)} status={app.status} />
         </Row>
         {app.data?.loan_purpose ? <Txt v="small">{optionLabel(lang, 'loan_purpose', app.data.loan_purpose)}</Txt> : null}
-        <ProgressBar pct={app.progress_pct} color={open ? colors.saffron : colors.green} />
+        <ProgressBar pct={app.progress_pct} color={open ? colors.accent : colors.green} />
         <Txt v="caption">
           {t('loans.started', { date: shortDate(app.created_at, lang) })} · {t('help.updated', { time: timeAgo(app.updated_at, t) })}
         </Txt>
@@ -120,7 +120,7 @@ export default function ApplicationDetail() {
                     accessibilityRole="button"
                     accessibilityLabel={t('loans.update_status')}
                   >
-                    <Icon name="pencil-outline" size={20} color={colors.saffronDark} />
+                    <Icon name="pencil-outline" size={20} color={colors.accentDark} />
                   </Pressable>
                 ) : null}
               </Row>
@@ -149,7 +149,7 @@ export default function ApplicationDetail() {
 
       <Card style={{ marginTop: 18 }} onPress={() => router.push({ pathname: '/tickets/new', params: { appId: app.id, ref: app.ref_no } })}>
         <Row gap={12}>
-          <Icon name="headset" size={26} color={colors.saffronDark} />
+          <Icon name="headset" size={26} color={colors.accentDark} />
           <Txt v="bodyStrong" style={{ flex: 1 }}>
             {t('loans.need_help')}
           </Txt>

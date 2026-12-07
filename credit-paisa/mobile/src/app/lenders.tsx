@@ -60,7 +60,7 @@ export default function Lenders() {
           {l.products?.length ? (
             <Row gap={6} wrap>
               {l.products.slice(0, 4).map((p) => (
-                <Badge key={p} label={p.replace(/_/g, ' ')} color={colors.saffronDark} bg={colors.saffronSoft} />
+                <Badge key={p} label={p.replace(/_/g, ' ')} color={colors.accentDark} bg={colors.accentSoft} />
               ))}
             </Row>
           ) : null}
@@ -69,8 +69,8 @@ export default function Lenders() {
       {config?.legal.lenders_url ? (
         <Card onPress={() => void WebBrowser.openBrowserAsync(config.legal.lenders_url)} style={{ marginTop: 6 }}>
           <Row gap={10}>
-            <Icon name="open-in-new" size={20} color={colors.saffronDark} />
-            <Txt v="smallStrong" color={colors.saffronDark}>
+            <Icon name="open-in-new" size={20} color={colors.accentDark} />
+            <Txt v="smallStrong" color={colors.accentDark}>
               {t('lenders.title')} · creditpaisa
             </Txt>
           </Row>

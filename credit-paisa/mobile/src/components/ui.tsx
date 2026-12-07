@@ -209,7 +209,7 @@ export function SectionTitle({ children, action, onAction }: { children: ReactNo
       </Txt>
       {action ? (
         <Pressable onPress={onAction} hitSlop={10} accessibilityRole="button">
-          <Txt v="smallStrong" color={colors.saffronDark}>
+          <Txt v="smallStrong" color={colors.accentDark}>
             {action}
           </Txt>
         </Pressable>
@@ -248,10 +248,10 @@ export function Button({
   accessibilityLabel?: string;
 }) {
   const palette: Record<BtnVariant, { bg: string; fg: string; border?: string }> = {
-    primary: { bg: colors.saffron, fg: '#fff' },
+    primary: { bg: colors.green, fg: '#fff' },
     ink: { bg: colors.ink, fg: '#fff' },
     outline: { bg: 'transparent', fg: colors.ink, border: colors.ink },
-    ghost: { bg: 'transparent', fg: colors.saffronDark },
+    ghost: { bg: 'transparent', fg: colors.greenDark },
     danger: { bg: colors.dangerSoft, fg: colors.danger },
     light: { bg: '#fff', fg: colors.ink },
   };
@@ -388,7 +388,7 @@ export function Badge({ label, status, color, bg }: { label: string; status?: st
   );
 }
 
-export function ProgressBar({ pct, color = colors.saffron, track = colors.line, height = 8 }: { pct: number; color?: string; track?: string; height?: number }) {
+export function ProgressBar({ pct, color = colors.green, track = colors.line, height = 8 }: { pct: number; color?: string; track?: string; height?: number }) {
   const [anim] = useState(() => new Animated.Value(0));
   useEffect(() => {
     Animated.timing(anim, { toValue: Math.max(0, Math.min(100, pct)), duration: 500, useNativeDriver: false }).start();
@@ -467,7 +467,7 @@ export function Input({
       {prefix}
       <TextInput
         placeholderTextColor={colors.faint}
-        selectionColor={colors.saffron}
+        selectionColor={colors.ink}
         style={[
           { flex: 1, fontFamily: big ? fonts.heading : fonts.bodyMedium, fontSize: big ? 24 : 17, color: colors.text, paddingVertical: 0 },
           Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null,
@@ -506,7 +506,7 @@ export function ToggleRow({
           tap();
           onChange(v);
         }}
-        trackColor={{ true: colors.saffron, false: '#D5D9E2' }}
+        trackColor={{ true: colors.green, false: '#D0D9E6' }}
         thumbColor="#fff"
         {...({ activeThumbColor: '#fff' } as object)}
         accessibilityLabel={label}
@@ -526,7 +526,7 @@ export function CheckRow({ checked, onToggle, children }: { checked: boolean; on
       }}
       style={{ flexDirection: 'row', gap: 12, paddingVertical: 8, alignItems: 'flex-start' }}
     >
-      <View style={[styles.check, checked && { backgroundColor: colors.saffron, borderColor: colors.saffron }]}>
+      <View style={[styles.check, checked && { backgroundColor: colors.green, borderColor: colors.green }]}>
         {checked ? <Icon name="check" size={18} color="#fff" /> : null}
       </View>
       <View style={{ flex: 1 }}>{children}</View>
@@ -594,8 +594,8 @@ export function Banner({ tone = 'info', icon, children, style }: { tone?: 'info'
 export function EmptyState({ icon, title, sub, action }: { icon: IconName | string; title: string; sub?: string; action?: ReactNode }) {
   return (
     <View style={{ alignItems: 'center', paddingVertical: 40, paddingHorizontal: 24, gap: 10 }}>
-      <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: colors.saffronSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={40} color={colors.saffron} />
+      <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: colors.inkSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={40} color={colors.ink} />
       </View>
       <Txt v="h2" center>
         {title}
@@ -613,7 +613,7 @@ export function EmptyState({ icon, title, sub, action }: { icon: IconName | stri
 export function Loading({ label }: { label?: string }) {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 }}>
-      <ActivityIndicator size="large" color={colors.saffron} />
+      <ActivityIndicator size="large" color={colors.green} />
       {label ? (
         <Txt v="small" center>
           {label}
@@ -673,7 +673,7 @@ const styles = StyleSheet.create({
   },
   check: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   listIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.inkSoft, alignItems: 'center', justifyContent: 'center' },
-  dot: { position: 'absolute', top: 9, right: 10, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.saffron, borderWidth: 1.5, borderColor: '#fff' },
+  dot: { position: 'absolute', top: 9, right: 10, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.accent, borderWidth: 1.5, borderColor: '#fff' },
   backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: colors.overlay },
   sheet: {
     position: 'absolute',
@@ -687,5 +687,5 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     maxHeight: '88%',
   },
-  grabber: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#D9CFC4', marginBottom: 14 },
+  grabber: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#CBD6E4', marginBottom: 14 },
 });

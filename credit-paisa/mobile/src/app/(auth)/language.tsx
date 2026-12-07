@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     justifyContent: 'center',
   },
-  tileOn: { borderColor: colors.saffron, backgroundColor: colors.saffronSoft },
+  tileOn: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   tick: {
     position: 'absolute',
     top: 10,
@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: colors.saffron,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },

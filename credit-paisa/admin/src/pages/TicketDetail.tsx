@@ -211,7 +211,7 @@ export default function TicketDetail() {
                     t.csat ? (
                       <span className="inline-flex items-center gap-1" aria-label={`${t.csat} out of 5`}>
                         {Array.from({ length: 5 }, (_, i) => (
-                          <Star key={i} size={15} className={i < (t.csat ?? 0) ? 'fill-[#f2a600] text-[#f2a600]' : 'text-line-strong'} aria-hidden />
+                          <Star key={i} size={15} className={i < (t.csat ?? 0) ? 'fill-[#e8a200] text-[#e8a200]' : 'text-line-strong'} aria-hidden />
                         ))}
                       </span>
                     ) : (

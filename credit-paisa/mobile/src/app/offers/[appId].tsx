@@ -86,7 +86,7 @@ export default function Offers() {
       track('lender_redirect', { lender: leaving.lender.slug, rank: leaving.rank });
       setLeaving(null);
       if (Platform.OS === 'android') awaitingReturn.current = info;
-      await WebBrowser.openBrowserAsync(r.redirect_url, { toolbarColor: colors.ink, controlsColor: colors.saffron });
+      await WebBrowser.openBrowserAsync(r.redirect_url, { toolbarColor: colors.ink, controlsColor: colors.accent });
       if (Platform.OS !== 'android') setAfter(info);
     } catch (e) {
       const err = e as ApiError;
@@ -329,7 +329,7 @@ function OfferDetails({ offer: o }: { offer: Offer }) {
 
 const styles = StyleSheet.create({
   othersHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
-  disclosure: { marginTop: 18, padding: 14, gap: 4, borderRadius: radius.md, backgroundColor: '#F6EFE6' },
+  disclosure: { marginTop: 18, padding: 14, gap: 4, borderRadius: radius.md, backgroundColor: '#EEF3F9' },
   detailRow: { paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: colors.line },
   block: { marginTop: 14, gap: 4 },
 });

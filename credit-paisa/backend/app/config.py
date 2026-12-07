@@ -51,6 +51,12 @@ class Settings(BaseSettings):
     anthropic_timeout_seconds: float = 30.0
 
     # Server-side speech (optional). The app uses on-device speech recognition first.
+    # Encrypts integration credentials at rest (Admin > Integrations). Generate with:
+    #   python -c "import secrets; print(secrets.token_urlsafe(48))"
+    # Must be set in production: without it a key derived from JWT_SECRET is used, so rotating
+    # JWT_SECRET would make every stored API key unreadable.
+    secrets_key: str | None = None
+
     sarvam_api_key: str | None = None
     sarvam_base_url: str = "https://api.sarvam.ai"
     sarvam_stt_model: str = "saarika:v2.5"

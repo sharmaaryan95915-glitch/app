@@ -184,7 +184,7 @@ export default function Login() {
       <Pressable onPress={() => openLegal(config?.legal.terms_url)} style={{ marginTop: 26 }}>
         <Txt v="caption" center>
           {t('login.terms')}{' '}
-          <Txt v="caption" color={colors.saffronDark} style={{ fontFamily: fonts.bodySemi }}>
+          <Txt v="caption" color={colors.accentDark} style={{ fontFamily: fonts.bodySemi }}>
             ↗
           </Txt>
         </Txt>
@@ -200,7 +200,7 @@ export default function Login() {
 }
 
 const styles = StyleSheet.create({
-  segment: { flexDirection: 'row', backgroundColor: '#EFE6DC', borderRadius: radius.md, padding: 4, marginVertical: 22 },
+  segment: { flexDirection: 'row', backgroundColor: '#E7EDF6', borderRadius: radius.md, padding: 4, marginVertical: 22 },
   segBtn: { flex: 1, height: 44, borderRadius: 11, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
   segOn: { backgroundColor: '#fff' },
   rule: { flex: 1, height: 1, backgroundColor: colors.line },

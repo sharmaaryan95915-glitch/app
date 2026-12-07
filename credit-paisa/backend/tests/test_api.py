@@ -203,3 +203,115 @@ async def test_settings_are_validated_and_audited(client):
     entry = (await client.get("/api/admin/audit?action=setting_changed", headers=admin)).json()["items"][0]
     assert entry["details"]["delays_minutes"] == {"from": before["delays_minutes"], "to": [30, 1440]}
     assert (await client.put(url, headers=admin, json={"value": before})).status_code == 200
+
+
+async def _reset_integration(key):
+    from app.models import Integration, IntegrationCall
+    async with SessionLocal() as db:
+        row = await db.get(Integration, key)
+        if row is not None:
+            await db.delete(row)
+        for c in (await db.execute(select(IntegrationCall).where(IntegrationCall.key == key))).scalars().all():
+            await db.delete(c)
+        await db.commit()
+
+
+async def test_api_keys_are_write_only_and_cannot_be_half_configured(client):
+    admin = await staff(client)
+    try:
+        body = (await client.get("/api/admin/integrations", headers=admin)).json()
+        keys = [c["key"] for c in body["categories"]]
+        assert {"sms", "whatsapp", "email", "push", "pan", "aadhaar", "bureau", "bank_account"} == set(keys)
+        sms = next(c for c in body["categories"] if c["key"] == "sms")
+        assert sms["state"]["health"] == "off" and body["editable"]
+        assert [p["key"] for p in sms["providers"]][0] == "console"
+
+        url = "/api/admin/integrations/sms"
+        # switching it on with nothing filled in is refused, so a live service always has its keys
+        r = await client.put(url, headers=admin, json={"provider": "msg91", "enabled": True})
+        assert r.status_code == 422 and "Auth key" in r.json()["detail"]
+        r = await client.put(url, headers=admin, json={
+            "provider": "msg91", "config": {"sender_id": "CRDPSA", "otp_template_id": "t1", "nonsense": "x"},
+            "secrets": {"auth_key": "super-secret-value"}})
+        assert r.status_code == 200, r.text
+        state = r.json()["state"]
+        assert state["secrets_set"] == ["auth_key"] and state["config"] == {"sender_id": "CRDPSA", "otp_template_id": "t1"}
+        assert state["health"] == "unconfigured" and "Reminder template ID" in state["missing"]
+
+        r = await client.put(url, headers=admin, json={"config": {"resume_template_id": "t2"}, "enabled": True})
+        assert r.status_code == 200 and r.json()["state"]["health"] == "live"
+
+        # the key itself is never served back, in any field
+        raw = (await client.get("/api/admin/integrations", headers=admin)).text
+        assert "super-secret-value" not in raw
+        entry = (await client.get("/api/admin/audit?action=integration_changed", headers=admin)).json()["items"][-1]
+        assert entry["details"]["keys_set"] == ["auth_key"] and "super-secret-value" not in str(entry)
+
+        analyst = await staff(client, "analyst@creditpaisa.example")
+        assert (await client.put(url, headers=analyst, json={"enabled": False})).status_code == 403
+        assert (await client.put("/api/admin/integrations/nope", headers=admin, json={"enabled": False})).status_code == 404
+        assert (await client.put(url, headers=admin, json={"provider": "carrier-pigeon"})).status_code == 422
+    finally:
+        await _reset_integration("sms")
+
+
+async def test_a_failing_provider_pauses_itself_and_the_customer_still_hears_from_us(client, monkeypatch):
+    from app.models import Integration, IntegrationCall
+    from app.services import integrations as ix
+    from app.services import notify
+
+    admin = await staff(client)
+    try:
+        r = await client.put("/api/admin/integrations/sms", headers=admin, json={
+            "provider": "msg91", "enabled": True,
+            "config": {"sender_id": "CRDPSA", "otp_template_id": "t1", "resume_template_id": "t2"},
+            "secrets": {"auth_key": "k"}})
+        assert r.status_code == 200 and r.json()["state"]["health"] == "live"
+
+        async def dead(st, to, template, variables):
+            return notify.SendResult("failed", "msg91", error="HTTP 502: gateway down", status_code=502)
+
+        monkeypatch.setattr(notify, "_sms_msg91", dead)
+
+        async with SessionLocal() as db:
+            cust = (await db.execute(select(Customer).where(Customer.email.is_not(None)).limit(1))).scalar_one()
+            for _ in range(ix.BREAKER_THRESHOLD):
+                note = await notify.dispatch(db, channel="sms", to="9876500001", template="resume_1",
+                                             body="test", customer_id=cust.id)
+                assert note.status == "failed" and note.error.startswith("HTTP 502")
+                await db.commit()
+            # five in a row is enough: the service switches itself off instead of timing out forever
+            row = await db.get(Integration, "sms")
+            assert row.auto_disabled and row.consecutive_failures == ix.BREAKER_THRESHOLD
+            skipped = await notify.dispatch(db, channel="sms", to="9876500001", template="resume_1",
+                                            body="test", customer_id=cust.id)
+            await db.commit()
+            assert skipped.status == "skipped" and "paused automatically" in skipped.error
+            # the journey is unaffected: SMS drops out of the channel list, the rest stay
+            assert "sms" not in await notify.channels_for(db, cust)
+            calls = (await db.execute(select(IntegrationCall).where(IntegrationCall.key == "sms"))).scalars().all()
+            assert len(calls) == ix.BREAKER_THRESHOLD and all(c.status_code == 502 for c in calls)
+
+        health = (await client.get("/api/admin/integrations", headers=admin)).json()["categories"]
+        assert next(c for c in health if c["key"] == "sms")["state"]["health"] == "paused"
+        log = (await client.get("/api/admin/integrations/sms/calls", headers=admin)).json()["calls"]
+        assert log[0]["error"].startswith("HTTP 502") and log[0]["operation"] == "send"
+        r = await client.post("/api/admin/integrations/sms/resume", headers=admin)
+        assert r.status_code == 200 and r.json()["state"]["health"] == "live"
+    finally:
+        await _reset_integration("sms")
+
+
+async def test_verification_is_skipped_rather_than_blocking_when_it_is_off(client):
+    from app.services import kyc
+
+    async with SessionLocal() as db:
+        bad = await kyc.verify_pan(db, "not-a-pan")
+        assert not bad.ok and not bad.skipped and "ABCDE1234F" in bad.reason  # rejected before any vendor call
+        off = await kyc.verify_pan(db, "ABCDE1234F")
+        assert off.skipped and off.reason == "no provider connected" and not off.verified
+        assert (await kyc.bureau_pull(db, name="Sunita Devi", phone="9876500001")).skipped
+
+    assert kyc.name_matches("Sunita Devi", "SUNITA DEVI KUMARI")
+    assert not kyc.name_matches("Sunita Devi", "Rakesh Sharma")
+    assert kyc.band_for(781) == "750_plus" and kyc.band_for(None) is None

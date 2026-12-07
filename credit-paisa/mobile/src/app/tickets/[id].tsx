@@ -167,7 +167,7 @@ export default function TicketDetail() {
 
 const styles = StyleSheet.create({
   bubble: { maxWidth: '86%', padding: 12, borderRadius: 16, gap: 4 },
-  mine: { alignSelf: 'flex-end', backgroundColor: colors.saffronSoft, borderTopRightRadius: 6 },
+  mine: { alignSelf: 'flex-end', backgroundColor: colors.accentSoft, borderTopRightRadius: 6 },
   theirs: { alignSelf: 'flex-start', backgroundColor: '#fff', borderTopLeftRadius: 6, ...shadow.card },
   rate: { backgroundColor: '#fff', borderRadius: radius.lg, padding: 16, gap: 10, ...shadow.card },
   composer: { paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.bg, alignItems: 'flex-end' },
@@ -185,5 +185,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.text,
   },
-  send: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.saffron, alignItems: 'center', justifyContent: 'center' },
+  send: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
 });

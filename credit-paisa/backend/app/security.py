@@ -25,7 +25,7 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
     "ops_manager": {
         "dashboard", "applications", "applications:write", "customers", "customers:write", "pii",
         "dropoffs", "nudges", "lenders", "tickets", "tickets:write", "conversations",
-        "conversations:write", "notifications", "exports", "audit",
+        "conversations:write", "notifications", "exports", "audit", "integrations",
     },
     "lender_manager": {"dashboard", "lenders", "lenders:write", "applications", "exports"},
     "support_agent": {

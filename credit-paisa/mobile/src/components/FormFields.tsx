@@ -37,7 +37,7 @@ export function OptionPicker({
       <View style={{ gap: 10 }}>
         {options.map((o, i) => {
           const selected = value === o;
-          const tone = field === 'credit_score_range' ? ['#138808', '#5E9E1E', '#C98A00', '#C62828', colors.muted][i] : colors.ink;
+          const tone = field === 'credit_score_range' ? [colors.green, colors.lime, '#B8820A', colors.danger, colors.muted][i] : colors.ink;
           return (
             <Pressable
               key={o}
@@ -76,7 +76,7 @@ export function OptionPicker({
             style={({ pressed }) => [styles.tile, selected && styles.tileOn, pressed && { opacity: 0.85 }]}
           >
             {icon ? (
-              <View style={[styles.tileIcon, selected && { backgroundColor: colors.saffron }]}>
+              <View style={[styles.tileIcon, selected && { backgroundColor: colors.ink }]}>
                 <Icon name={icon} size={26} color={selected ? '#fff' : colors.ink} />
               </View>
             ) : null}
@@ -128,7 +128,7 @@ export function AmountInput({
         inputMode="numeric"
         value={text}
         placeholder={placeholder ?? '0'}
-        prefix={<Txt v="number" color={colors.saffronDark} style={{ fontSize: 24 }}>₹</Txt>}
+        prefix={<Txt v="number" color={colors.accentDark} style={{ fontSize: 24 }}>₹</Txt>}
         suffix={value ? <Txt v="smallStrong" color={colors.muted}>{amountWords(value, lang)}</Txt> : null}
         onChangeText={(s) => {
           const d = digitsOnly(s).slice(0, 9);
@@ -229,9 +229,9 @@ export function JourneyField({
           onMic();
         }}
         hitSlop={8}
-        style={[styles.mic, listening && { backgroundColor: colors.saffron }]}
+        style={[styles.mic, listening && { backgroundColor: colors.accent }]}
       >
-        <Icon name={listening ? 'stop' : 'microphone'} size={20} color={listening ? '#fff' : colors.saffronDark} />
+        <Icon name={listening ? 'stop' : 'microphone'} size={20} color={listening ? '#fff' : colors.accentDark} />
       </Pressable>
     ) : null;
 
@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  tileOn: { borderColor: colors.saffron, backgroundColor: colors.saffronSoft },
+  tileOn: { borderColor: colors.ink, backgroundColor: colors.inkSoft },
   tileIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.inkSoft, alignItems: 'center', justifyContent: 'center' },
   tick: {
     position: 'absolute',
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: colors.saffron,
+    backgroundColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: colors.saffronSoft,
+    backgroundColor: colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },

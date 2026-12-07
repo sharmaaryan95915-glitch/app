@@ -45,7 +45,7 @@ export default function Home() {
   const offersReady = active && active.status === 'offers_ready';
 
   return (
-    <Screen padded={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.saffron} />}>
+    <Screen padded={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}>
       <View style={{ paddingHorizontal: 20, paddingTop: 10 }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <Row gap={10} style={{ flex: 1 }}>
@@ -84,7 +84,7 @@ export default function Home() {
       ) : null}
 
       {/* Bolo hero */}
-      <LinearGradient colors={[colors.ink, '#173E98']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+      <LinearGradient colors={[colors.ink, colors.ink2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         <View style={styles.heroGlow} />
         <Txt v="display" color="#fff" style={{ fontSize: 26, lineHeight: 36 }}>
           {t('home.hero_title')}
@@ -134,12 +134,12 @@ export default function Home() {
         {customer?.is_guest ? (
           <Card style={styles.guest} onPress={() => router.push({ pathname: '/login', params: { mode: 'link' } })}>
             <Row gap={12}>
-              <Icon name="account-plus-outline" size={26} color={colors.saffronDark} />
+              <Icon name="account-plus-outline" size={26} color={colors.accentDark} />
               <View style={{ flex: 1 }}>
                 <Txt v="bodyStrong">{t('home.guest_banner')}</Txt>
                 <Txt v="caption">{t('home.guest_banner_sub')}</Txt>
               </View>
-              <Txt v="smallStrong" color={colors.saffronDark}>
+              <Txt v="smallStrong" color={colors.accentDark}>
                 {t('home.guest_banner_cta')}
               </Txt>
             </Row>
@@ -242,7 +242,7 @@ export default function Home() {
 
         <Row gap={12} style={{ marginTop: 16, alignItems: 'stretch' }}>
           <Card style={{ flex: 1 }} onPress={() => router.push('/emi')}>
-            <Icon name="calculator-variant-outline" size={28} color={colors.saffronDark} />
+            <Icon name="calculator-variant-outline" size={28} color={colors.accentDark} />
             <Txt v="h3" style={{ marginTop: 8 }}>
               {t('home.emi_title')}
             </Txt>
@@ -289,20 +289,20 @@ const styles = StyleSheet.create({
     width: 76,
     height: 76,
     borderRadius: 38,
-    backgroundColor: colors.saffron,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 5,
     borderColor: 'rgba(255,255,255,0.22)',
   },
   langPill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.16)' },
-  guest: { marginTop: 16, backgroundColor: colors.saffronSoft },
-  offers: { marginTop: 16, backgroundColor: colors.greenSoft, borderWidth: 1.5, borderColor: '#BFE0B8' },
+  guest: { marginTop: 16, backgroundColor: colors.accentSoft },
+  offers: { marginTop: 16, backgroundColor: colors.greenSoft, borderWidth: 1.5, borderColor: '#BCE0B4' },
   offersIcon: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
   cat: { width: '25%', alignItems: 'center', gap: 6, paddingHorizontal: 2 },
   catIcon: { width: 60, height: 60, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   trust: { flexDirection: 'row', marginTop: 22, backgroundColor: '#fff', borderRadius: radius.lg, paddingVertical: 14 },
   trustItem: { flex: 1, alignItems: 'center', gap: 6, paddingHorizontal: 6 },
-  stepNum: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.saffron, alignItems: 'center', justifyContent: 'center' },
+  stepNum: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
 });

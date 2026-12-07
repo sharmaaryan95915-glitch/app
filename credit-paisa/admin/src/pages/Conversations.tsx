@@ -246,7 +246,7 @@ function Thread({ id }: { id: string }) {
           <strong>Waiting for a person:</strong> {conv.escalation_reason ?? 'the customer asked for help'}. Saathi told the customer a team member will reply here.
         </Notice>
       ) : conv.status === 'human' ? (
-        <Notice tone="saffron" icon={Hand} className="mx-5 mt-4">
+        <Notice tone="accent" icon={Hand} className="mx-5 mt-4">
           {mine ? 'You are handling this chat.' : 'A team member is handling this chat.'} Saathi stays paused until someone hands back. Replies reach the
           customer in the app and as a notification.
         </Notice>
@@ -325,7 +325,7 @@ function Bubble({ m, me }: { m: ConversationMessage; me: string | undefined }) {
       <div
         className={cn(
           'max-w-[78%] rounded-2xl px-4 py-2.5 text-[14px] leading-relaxed whitespace-pre-wrap',
-          customer ? 'rounded-tl-md border border-line bg-white' : m.role === 'staff' ? 'rounded-tr-md bg-saffron-soft' : 'rounded-tr-md bg-ink-soft',
+          customer ? 'rounded-tl-md border border-line bg-white' : m.role === 'staff' ? 'rounded-tr-md bg-accent-soft' : 'rounded-tr-md bg-ink-soft',
         )}
       >
         {m.text}

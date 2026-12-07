@@ -39,7 +39,7 @@ export function LenderMark({ lender, size = 30 }: { lender: LenderLike; size?: n
     <span
       aria-hidden
       className="inline-flex shrink-0 items-center justify-center rounded-lg font-bold text-white"
-      style={{ width: size, height: size, fontSize: size * 0.36, background: lender.brand_color || '#1a3a85' }}
+      style={{ width: size, height: size, fontSize: size * 0.36, background: lender.brand_color || '#0a4a9e' }}
     >
       {initials(lender.name)}
     </span>

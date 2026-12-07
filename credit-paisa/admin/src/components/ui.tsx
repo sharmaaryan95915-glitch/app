@@ -24,7 +24,7 @@ import { getToasts, subscribeToasts } from '../lib/toast'
 // ---------------------------------------------------------------- buttons
 type Variant = 'primary' | 'ink' | 'secondary' | 'ghost' | 'danger'
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-saffron text-white hover:bg-saffron-dark shadow-sm shadow-saffron/30',
+  primary: 'bg-brand text-white hover:bg-brand-dark shadow-sm shadow-brand/30',
   ink: 'bg-ink text-white hover:bg-ink-2',
   secondary: 'bg-white text-text border border-line-strong hover:bg-page',
   ghost: 'text-ink hover:bg-ink-soft',
@@ -128,7 +128,7 @@ const TONES: Record<Tone, { pill: string; dot: string }> = {
   neutral: { pill: 'bg-[#eef0f4] text-[#3d4659]', dot: 'bg-[#8a93a6]' },
   info: { pill: 'bg-info-soft text-info', dot: 'bg-info' },
   ink: { pill: 'bg-ink-soft text-ink', dot: 'bg-ink' },
-  saffron: { pill: 'bg-saffron-soft text-saffron-dark', dot: 'bg-saffron' },
+  accent: { pill: 'bg-accent-soft text-accent-dark', dot: 'bg-accent' },
   good: { pill: 'bg-good-soft text-good', dot: 'bg-good' },
   warn: { pill: 'bg-warn-soft text-warn', dot: 'bg-[#e0a100]' },
   serious: { pill: 'bg-serious-soft text-serious', dot: 'bg-serious' },
@@ -573,9 +573,9 @@ export function SearchBox({ value, onChange, placeholder, className }: { value: 
 }
 
 /** Thin meter: the fill carries progress, the track is a lighter step of the same hue. */
-export function Meter({ pct, className, tone = 'ink' }: { pct: number; className?: string; tone?: 'ink' | 'good' | 'saffron' }) {
-  const fill = tone === 'good' ? 'bg-good' : tone === 'saffron' ? 'bg-saffron' : 'bg-ink'
-  const track = tone === 'good' ? 'bg-good-soft' : tone === 'saffron' ? 'bg-saffron-soft' : 'bg-ink-soft'
+export function Meter({ pct, className, tone = 'ink' }: { pct: number; className?: string; tone?: 'ink' | 'good' | 'accent' }) {
+  const fill = tone === 'good' ? 'bg-good' : tone === 'accent' ? 'bg-accent' : 'bg-ink'
+  const track = tone === 'good' ? 'bg-good-soft' : tone === 'accent' ? 'bg-accent-soft' : 'bg-ink-soft'
   return (
     <div className={cn('h-1.5 w-full overflow-hidden rounded-full', track, className)} role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
       <div className={cn('h-full rounded-full', fill)} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />

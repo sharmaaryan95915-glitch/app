@@ -28,7 +28,7 @@ export default function Welcome() {
   ];
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <LinearGradient colors={[colors.ink, '#143C93']} style={styles.top}>
+      <LinearGradient colors={[colors.ink, colors.ink2]} style={styles.top}>
         <SafeAreaView edges={['top']}>
           <View style={{ paddingHorizontal: 20, paddingTop: 8 }}>
             <Logo size={34} tone="dark" tagline={t('brand.tagline')} />
@@ -61,7 +61,7 @@ export default function Welcome() {
             {points.map((p) => (
               <Row key={p.text} gap={12}>
                 <View style={styles.pointIcon}>
-                  <Icon name={p.icon} size={20} color={colors.saffronDark} />
+                  <Icon name={p.icon} size={20} color={colors.accentDark} />
                 </View>
                 <Txt v="bodyStrong" style={{ flex: 1, fontSize: 15 }}>
                   {p.text}
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: colors.saffron,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 6,
@@ -110,5 +110,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderBottomLeftRadius: 4,
   },
-  pointIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.saffronSoft, alignItems: 'center', justifyContent: 'center' },
+  pointIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
 });

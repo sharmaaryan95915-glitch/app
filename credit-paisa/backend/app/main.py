@@ -7,16 +7,19 @@ import asyncio
 import contextlib
 import logging
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from .config import settings
 from .db import SessionLocal, create_all
 from .routers import applications, assistant, auth, pages, public
 from .routers.admin import core as admin_core
+from .routers.admin import integrations as admin_integrations
 from .routers.admin import lenders as admin_lenders
 from .routers.admin import ops as admin_ops
 from .seed import seed_if_empty
@@ -78,8 +81,11 @@ async def validation_error(_: Request, exc: RequestValidationError) -> JSONRespo
     return JSONResponse({"detail": message, "errors": errors}, status_code=422)
 
 
+# The logo, served to the pages behind reminder links and to e-mail clients.
+app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
+
 for r in (public.router, auth.router, applications.router, assistant.router, pages.router,
-          admin_core.router, admin_ops.router, admin_lenders.router):
+          admin_core.router, admin_ops.router, admin_lenders.router, admin_integrations.router):
     app.include_router(r)
 
 

@@ -198,7 +198,7 @@ class LenderIn(BaseModel):
     lender_type: Literal["Bank", "NBFC", "SFB", "MFI", "Fintech NBFC", "Cooperative"] = "NBFC"
     rbi_reg_no: str | None = Field(default=None, max_length=60)
     logo_url: str | None = Field(default=None, max_length=500)
-    brand_color: str = Field(default="#1A3A85", pattern=r"^#[0-9A-Fa-f]{6}$")
+    brand_color: str = Field(default="#0A4A9E", pattern=r"^#[0-9A-Fa-f]{6}$")
     products: list[str] = Field(default_factory=list)
     min_amount: int = Field(default=10_000, ge=1000)
     max_amount: int = Field(default=500_000, ge=1000)
@@ -355,3 +355,34 @@ SETTING_MODELS: dict[str, type[_SettingModel]] = {
     "ai": AiSetting,
     "banner": BannerSetting,
 }
+
+
+# ---------------------------------------------------------------- integrations
+class IntegrationPatch(BaseModel):
+    """One change to a service's wiring in Admin > Integrations.
+
+    Secrets arrive in `secrets` and are encrypted before they are stored; they are never read
+    back. A blank value means "leave the stored key alone", so the console can show an empty
+    field for a key that is already set. `clear_secrets` deletes one.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    provider: str | None = Field(default=None, max_length=40)
+    enabled: bool | None = None
+    sandbox: bool | None = None
+    config: dict[str, Any] | None = None
+    secrets: dict[str, str] | None = None
+    clear_secrets: list[str] | None = None
+
+
+class IntegrationTestIn(BaseModel):
+    """What to test with. A messaging test needs somewhere to send it; a verification test needs
+    a real record to look up — staff use their own PAN or account while setting it up."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    to: str = Field(default="", max_length=200)
+    value: str = Field(default="", max_length=40)
+    ifsc: str = Field(default="", max_length=20)
+    name: str = Field(default="", max_length=120)

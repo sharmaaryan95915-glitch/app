@@ -92,7 +92,7 @@ export default function Otp() {
         <Txt v="small">{t('otp.sent_to', { dest: p.masked })}</Txt>
         {p.purpose !== 'resume' ? (
           <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Txt v="smallStrong" color={colors.saffronDark}>
+            <Txt v="smallStrong" color={colors.accentDark}>
               {t('otp.change')}
             </Txt>
           </Pressable>
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   boxFilled: { borderColor: colors.ink },
-  boxActive: { borderColor: colors.saffron },
+  boxActive: { borderColor: colors.accent },
   boxError: { borderColor: colors.danger },
   hidden: { position: 'absolute', opacity: 0, width: 1, height: 1 },
 });

@@ -7,8 +7,8 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#FFF8F0",
-    "primaryColor": "#FF7A1A",
+    "backgroundColor": "#F4F8FC",
+    "primaryColor": "#F05000",
     "description": "Voice-first loan marketplace for Bharat. Speak in your language, compare offers from RBI-regulated lenders, apply in minutes.",
     "ios": {
       "supportsTablet": false,
@@ -20,7 +20,7 @@
     "android": {
       "package": "in.creditpaisa.app",
       "adaptiveIcon": {
-        "backgroundColor": "#0B2A6F",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -32,8 +32,8 @@
       "output": "single",
       "bundler": "metro",
       "name": "Credit Paisa",
-      "themeColor": "#0B2A6F",
-      "backgroundColor": "#FFF8F0"
+      "themeColor": "#00357F",
+      "backgroundColor": "#F4F8FC"
     },
     "plugins": [
       "expo-router",
@@ -41,9 +41,9 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "imageWidth": 180,
+          "imageWidth": 210,
           "resizeMode": "contain",
-          "backgroundColor": "#0B2A6F"
+          "backgroundColor": "#FFFFFF"
         }
       ],
       [
@@ -67,7 +67,7 @@
       [
         "expo-notifications",
         {
-          "color": "#FF7A1A"
+          "color": "#F05000"
         }
       ],
       "expo-secure-store",

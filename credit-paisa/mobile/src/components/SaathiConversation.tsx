@@ -276,7 +276,7 @@ export function SaathiConversation({ mode }: { mode: 'voice' | 'chat' }) {
               {t(isChat ? 'chat.title' : 'voice.title')}
             </Txt>
             <Row gap={6}>
-              <View style={[styles.dot, { backgroundColor: humanActive ? colors.green : colors.saffron }]} />
+              <View style={[styles.dot, { backgroundColor: humanActive ? colors.green : colors.accent }]} />
               <Txt v="caption">{humanActive ? t('chat.staff') : `${langMeta?.native ?? ''} · AI`}</Txt>
             </Row>
           </View>
@@ -359,9 +359,9 @@ export function SaathiConversation({ mode }: { mode: 'voice' | 'chat' }) {
                     if (phase === 'listening') voice.stop();
                     else void listen(true);
                   }}
-                  style={[styles.roundBtn, { backgroundColor: phase === 'listening' ? colors.saffron : colors.saffronSoft }]}
+                  style={[styles.roundBtn, { backgroundColor: phase === 'listening' ? colors.accent : colors.accentSoft }]}
                 >
-                  <Icon name={phase === 'listening' ? 'stop' : 'microphone'} color={phase === 'listening' ? '#fff' : colors.saffronDark} />
+                  <Icon name={phase === 'listening' ? 'stop' : 'microphone'} color={phase === 'listening' ? '#fff' : colors.accentDark} />
                 </Pressable>
               ) : null}
               <TextInput
@@ -382,14 +382,14 @@ export function SaathiConversation({ mode }: { mode: 'voice' | 'chat' }) {
                   sendDraft();
                 }}
                 disabled={phase === 'thinking' || !draft.trim()}
-                style={[styles.roundBtn, { backgroundColor: colors.saffron }, (phase === 'thinking' || !draft.trim()) && { opacity: 0.5 }]}
+                style={[styles.roundBtn, { backgroundColor: colors.accent }, (phase === 'thinking' || !draft.trim()) && { opacity: 0.5 }]}
               >
                 <Icon name="send" color="#fff" />
               </Pressable>
             </Row>
           ) : (
             <View style={{ alignItems: 'center' }}>
-              <Txt v="smallStrong" color={phase === 'listening' ? colors.saffronDark : colors.muted} style={{ marginBottom: -12 }}>
+              <Txt v="smallStrong" color={phase === 'listening' ? colors.accentDark : colors.muted} style={{ marginBottom: -12 }}>
                 {status}
               </Txt>
               <MicButton state={micState} onPress={onMic} label={status} size={84} />
@@ -401,7 +401,7 @@ export function SaathiConversation({ mode }: { mode: 'voice' | 'chat' }) {
                 hitSlop={8}
               >
                 <Row gap={6}>
-                  <Icon name={handsFree ? 'checkbox-marked' : 'checkbox-blank-outline'} size={18} color={handsFree ? colors.saffronDark : colors.faint} />
+                  <Icon name={handsFree ? 'checkbox-marked' : 'checkbox-blank-outline'} size={18} color={handsFree ? colors.accentDark : colors.faint} />
                   <Txt v="caption">{t('voice.hands_free')}</Txt>
                 </Row>
               </Pressable>
@@ -434,7 +434,7 @@ function Bubble({ msg, onReplay }: { msg: Msg; onReplay: () => void }) {
         <Txt v="body" color={colors.ink}>
           {msg.text}
         </Txt>
-        <Icon name={msg.mode === 'voice' ? 'microphone' : msg.mode === 'tap' ? 'gesture-tap' : 'keyboard-outline'} size={14} color={colors.saffronDark} style={{ alignSelf: 'flex-end', marginTop: 2 }} />
+        <Icon name={msg.mode === 'voice' ? 'microphone' : msg.mode === 'tap' ? 'gesture-tap' : 'keyboard-outline'} size={14} color={colors.accentDark} style={{ alignSelf: 'flex-end', marginTop: 2 }} />
       </View>
     );
   const staff = msg.role === 'staff';
@@ -457,8 +457,8 @@ function Bubble({ msg, onReplay }: { msg: Msg; onReplay: () => void }) {
         {!staff ? (
           <Pressable onPress={onReplay} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('voice.replay')} style={{ alignSelf: 'flex-start', marginTop: 4 }}>
             <Row gap={4}>
-              <Icon name="volume-high" size={15} color={colors.saffronDark} />
-              <Txt v="caption" color={colors.saffronDark}>
+              <Icon name="volume-high" size={15} color={colors.accentDark} />
+              <Txt v="caption" color={colors.accentDark}>
                 {t('voice.replay')}
               </Txt>
             </Row>
@@ -516,9 +516,9 @@ function CardView({ card, app, onConsent }: { card: AgentCard; app: Application 
       </View>
     );
   return (
-    <View style={[styles.card, { borderColor: colors.saffron }]}>
+    <View style={[styles.card, { borderColor: colors.accent }]}>
       <Row gap={10}>
-        <Icon name="clipboard-text-clock-outline" size={24} color={colors.saffronDark} />
+        <Icon name="clipboard-text-clock-outline" size={24} color={colors.accentDark} />
         <Txt v="h3">{t('voice.ticket_card')}</Txt>
       </Row>
       {card.ref ? <Txt v="small">{t('voice.ticket_ref', { ref: card.ref })}</Txt> : null}
@@ -532,7 +532,7 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, maxWidth: '86%' },
   saathi: { backgroundColor: '#fff', borderTopLeftRadius: 6, flexShrink: 1, ...shadow.card },
-  user: { alignSelf: 'flex-end', backgroundColor: colors.saffronSoft, borderTopRightRadius: 6 },
+  user: { alignSelf: 'flex-end', backgroundColor: colors.accentSoft, borderTopRightRadius: 6 },
   staffAvatar: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   card: { backgroundColor: '#fff', borderRadius: radius.lg, borderWidth: 2, borderColor: colors.line, padding: 16, gap: 12 },
   cardIcon: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
