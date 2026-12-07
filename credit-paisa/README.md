@@ -34,15 +34,19 @@ lenders they actually qualify for.
 
 Start the backend first; the app and the console both talk to it on port 8000. Each folder's README has the details.
 
+Or all three at once with `docker compose up --build` — API on 8000, console on 8080, the app in a browser on 8081.
+
 On first start the API seeds demo data — 12 demo lenders, staff accounts and ~190 synthetic customers — so every
 screen has something to show. Demo staff sign in with `admin@creditpaisa.example` / `Demo@12345` (**development
-only**).
+only**). Every login, and the steps to build the Android APK, are in
+[demo-and-builds.md](docs/demo-and-builds.md).
 
 ## Documentation
 
 | | |
 | --- | --- |
 | [Layout walkthrough](docs/layout-walkthrough.html) | Every screen, in order, with screenshots |
+| [Demo logins and builds](docs/demo-and-builds.md) | How to run all three pieces, every demo login, and how to get the APK |
 | [Architecture](docs/architecture.md) | How the pieces fit, and the data model |
 | [Voice and AI](docs/voice-and-ai.md) | The voice journey, Saathi, languages, fallbacks |
 | [Eligibility](docs/eligibility.md) | Matching, ranking, UTM links and postbacks |
