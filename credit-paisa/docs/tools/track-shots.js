@@ -1,0 +1,43 @@
+// Logs in as the demo customer that has pending lender steps and shoots the tracker screens.
+const { chromium } = require('playwright');
+const BASE = process.env.APP_URL || 'http://localhost:8081';
+const OUT = process.argv[2];
+const PHONE = process.argv[3] || '9810012345';
+const APP_ID = process.argv[4];
+const W = 390, H = 844;
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, locale: 'en-IN', isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push('console: ' + m.text().slice(0, 240)));
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  page.on('response', (r) => r.url().includes(':8000/') && r.status() >= 400 && errors.push(`http ${r.status()} ${r.request().method()} ${r.url().replace(/^https?:\/\/[^/]+/, '')}`));
+  const shot = async (name, tall = 0) => {
+    await page.waitForTimeout(600);
+    if (tall) await page.setViewportSize({ width: W, height: tall });
+    await page.waitForTimeout(tall ? 700 : 0);
+    await page.screenshot({ path: `${OUT}/${name}.png` });
+    if (tall) await page.setViewportSize({ width: W, height: H });
+  };
+  const click = (text) => page.getByText(text, { exact: true }).first().click();
+  const button = (name) => page.getByRole('button', { name, exact: true }).first().click();
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await page.waitForURL(/\/language/);
+  await click('English');
+  await button('Continue');
+  await page.waitForURL(/\/welcome/);
+  await button('Get started');
+  await page.waitForURL(/\/login/);
+  await page.getByLabel('Mobile number').fill(PHONE);
+  await button('Get OTP');
+  await page.waitForURL(/\/otp/);
+  await page.getByText(/Demo mode: OTP is/).waitFor();
+  await page.getByText(/Demo mode: OTP is/).click();
+  await page.waitForURL(/\/home/, { timeout: 20000 });
+  await shot('20-home-steps', 1500);
+  await page.goto(`${BASE}/application/${APP_ID}`, { waitUntil: 'networkidle' });
+  await shot('21-tracker', 2000);
+  console.log(errors.length ? errors.join('\n') : 'no errors');
+  await browser.close();
+})();

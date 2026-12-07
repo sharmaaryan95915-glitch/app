@@ -7,7 +7,7 @@ lenders they actually qualify for.
 **Built for Bharat · Think for India · Scale for Hindustan**
 
 > 📖 **[Open the layout walkthrough](docs/layout-walkthrough.html)** — every screen in the order a customer meets
-> them, with real screenshots of the running app, then all 14 admin screens. Start there.
+> them, with real screenshots of the running app, then all 16 admin screens. Start there.
 
 ## What it is
 
