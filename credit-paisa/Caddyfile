@@ -1,0 +1,35 @@
+# HTTPS for all three addresses, certificates obtained and renewed automatically.
+# The domains come from .env — you never edit this file.
+{
+	email {$ACME_EMAIL}
+}
+
+# The customer app. Its API calls stay on this same domain, so the browser never
+# makes a cross-origin request and no CORS rule can get in the way.
+{$APP_DOMAIN} {
+	encode gzip
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+	handle {
+		reverse_proxy app:8081
+	}
+}
+
+# The staff console. Same arrangement.
+{$ADMIN_DOMAIN} {
+	encode gzip
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+	handle {
+		reverse_proxy admin:8080
+	}
+}
+
+# The API on its own address: what the Android app talks to, where the lender
+# postbacks arrive, and where the /r/ resume links in reminders point.
+{$API_DOMAIN} {
+	encode gzip
+	reverse_proxy backend:8000
+}

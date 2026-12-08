@@ -1,0 +1,81 @@
+# Production stack: PostgreSQL, the API, both front ends, and Caddy in front of
+# them doing HTTPS on its own. Driven entirely by .env — run ./deploy.sh once and
+# it writes that file for you.
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: creditpaisa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: creditpaisa
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U creditpaisa"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql+asyncpg://creditpaisa:${POSTGRES_PASSWORD}@postgres:5432/creditpaisa
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      SECRETS_KEY: ${SECRETS_KEY:?set SECRETS_KEY in .env}
+      POSTBACK_SECRET: ${POSTBACK_SECRET:?set POSTBACK_SECRET in .env}
+      # Demo data and the fixed OTP are on until you turn them off in .env.
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      OTP_DEV_MODE: ${OTP_DEV_MODE:-true}
+      SCHEDULER_ENABLED: "true"
+      PUBLIC_BASE_URL: https://${API_DOMAIN}
+      CORS_ORIGINS: https://${APP_DOMAIN},https://${ADMIN_DOMAIN}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  admin:
+    build: ./admin
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  app:
+    build:
+      context: ./mobile
+      args:
+        # Same domain as the page itself, so the app's calls are same-origin.
+        EXPO_PUBLIC_API_URL: https://${APP_DOMAIN}
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN in .env}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:?set ADMIN_DOMAIN in .env}
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    depends_on:
+      - admin
+      - app
+      - backend
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  caddy-data:
+  caddy-config:

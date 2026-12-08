@@ -4,6 +4,10 @@ Everything below is the **demo** configuration: demo lenders, demo staff and syn
 with a fixed OTP. Nothing here should ever face a real customer — `docs/going-live.md` lists what
 changes first.
 
+> Deploying to a real server with a domain name? Read
+> [host-it-yourself.md](host-it-yourself.md) instead — it covers the same ground
+> with HTTPS, PostgreSQL and step-by-step instructions.
+
 ## 1. Run all three pieces with one command
 
 ```bash
